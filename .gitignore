@@ -1,0 +1,21 @@
+# Godot: кэш импорта (генерируется заново, в репозиторий не нужен)
+godot/.godot/
+*.translation
+
+# Python
+__pycache__/
+*.pyc
+
+# Blender: резервные копии и временные live-файлы
+*.blend1
+blender/live/*
+!blender/live/.gitkeep
+
+# Временные файлы запуска/автотестов
+_*.txt
+*.tmp
+
+# ОС
+Thumbs.db
+desktop.ini
+.DS_Store
