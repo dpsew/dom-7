@@ -450,89 +450,6 @@ def tex_plaid():
     save(img, "tex_plaid.png")
 
 
-def tex_carpet():
-    """Ковёр на стене (постсоветская классика): бордовое поле, тёмно-синяя кайма с золотыми
-    ромбами и бахромой по краям, крупная ступенчатая розетка в центре, уголки и мелкие звёзды."""
-    S = 512
-    field = (112, 36, 40)
-    navy = (30, 38, 70)
-    navy2 = (20, 26, 50)
-    gold = (198, 160, 96)
-    cream = (216, 196, 154)
-    olive = (78, 88, 50)
-    teal = (46, 96, 92)
-    img = Image.new("RGB", (S, S), field)
-    d = ImageDraw.Draw(img)
-
-    def loz(cx, cy, rx, ry, fill, outline=None, width=1):
-        pts = [(cx, cy - ry), (cx + rx, cy), (cx, cy + ry), (cx - rx, cy)]
-        d.polygon(pts, fill=fill)
-        if outline is not None:
-            d.line(pts + [pts[0]], fill=outline, width=width)
-
-    def star(cx, cy, r, fill, fill2=None):
-        for ang in (0, 45):
-            a = math.radians(ang)
-            pts = [(cx + r * math.cos(a + k * math.pi / 2), cy + r * math.sin(a + k * math.pi / 2))
-                   for k in range(4)]
-            d.polygon(pts, fill=fill)
-        if fill2 is not None:
-            d.ellipse([cx - r * 0.34, cy - r * 0.34, cx + r * 0.34, cy + r * 0.34], fill=fill2)
-
-    # бахрома по левому и правому краю
-    for y in range(0, S, 5):
-        d.rectangle([0, y, 8, y + 2], fill=cream)
-        d.rectangle([S - 9, y, S - 1, y + 2], fill=cream)
-    # кайма с ромбами
-    d.rectangle([10, 0, S - 11, S - 1], fill=navy)
-    d.rectangle([15, 5, S - 16, S - 6], outline=gold, width=2)
-    for k in range(15):
-        c = 22 + k * 32
-        for (cx, cy) in ((c, 10), (c, S - 11), (19, c), (S - 20, c)):
-            loz(cx, cy, 8, 8, gold)
-            loz(cx, cy, 3.5, 3.5, navy2)
-    # поле
-    d.rectangle([29, 21, S - 30, S - 22], fill=field)
-    d.rectangle([29, 21, S - 30, S - 22], outline=olive, width=3)
-    d.rectangle([35, 27, S - 36, S - 28], outline=gold, width=2)
-    # угловые треугольники
-    for sx_, sy_ in ((1, 1), (-1, 1), (1, -1), (-1, -1)):
-        def P(u, v, _sx=sx_, _sy=sy_):
-            x = 35 + u if _sx > 0 else S - 36 - u
-            y = 27 + v if _sy > 0 else S - 28 - v
-            return (x, y)
-        d.polygon([P(0, 0), P(100, 0), P(0, 100)], fill=navy)
-        d.polygon([P(10, 10), P(70, 10), P(10, 70)], fill=gold)
-        d.polygon([P(20, 20), P(44, 20), P(20, 44)], fill=teal)
-        d.polygon([P(27, 27), P(33, 27), P(27, 33)], fill=cream)
-    # центральная розетка
-    cx = cy = 255.5
-    loz(cx, cy, 190, 182, navy2, outline=gold, width=3)
-    loz(cx, cy, 170, 162, teal)
-    loz(cx, cy, 152, 145, gold)
-    loz(cx, cy, 132, 126, field)
-    loz(cx, cy, 100, 95, navy)
-    loz(cx, cy, 80, 76, cream)
-    loz(cx, cy, 56, 53, field)
-    loz(cx, cy, 32, 30, gold)
-    loz(cx, cy, 15, 14, navy2)
-    loz(cx, cy, 6, 6, cream)
-    # мелкие звёзды между розеткой и углами
-    for (sx_, sy_) in ((150, 66), (361, 66), (150, 445), (361, 445),
-                       (66, 150), (66, 361), (445, 150), (445, 361)):
-        star(sx_, sy_, 12, gold, navy2)
-    # старение: выцветание, грязь, подпалины
-    arr = np.array(img, float)
-    arr *= (0.76 + 0.34 * fbm(961)[..., None])
-    t = np.clip((fbm(963, scales=(140, 56, 22, 8)) - 0.55) * 2.4, 0, 1)[..., None] * 0.26
-    arr = arr * (1 - t) + np.array([126, 104, 92], float) * t
-    d2 = _blob_mask(0.90, 967, 30, 26, 4.0)
-    arr = arr * (1 - 0.45 * d2[..., None]) + np.array([42, 28, 24], float) * (0.45 * d2[..., None])
-    g = tnoise(1.5, 1.5, 971) - 0.5
-    arr += 10 * g[..., None]
-    save(arr, "tex_carpet.png")
-
-
 if __name__ == "__main__":
     tex_plaster_ochre()
     tex_rust_base()
@@ -545,5 +462,4 @@ if __name__ == "__main__":
     tex_concrete()
     tex_wood_dark()
     tex_plaid()
-    tex_carpet()
     print("ALL TEXTURES DONE ->", OUT)

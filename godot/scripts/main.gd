@@ -864,11 +864,6 @@ func _run_screenshot_tour() -> void:
 	await _take("19_musoroprovod.png", Vector3(-26.15, 4.92, 3.25), Vector3(-29.35, 4.60, 4.65), true)
 	# 20. радиатор и бутылки на подоконнике торцевого окна (лестничная клетка 3-го этажа)
 	await _take("20_radiator_okno.png", Vector3(-27.15, 8.22, -1.55), Vector3(-29.35, 7.55, -2.90), true)
-	# 21. ковёр на северной стене коридора 3-го этажа
-	await _take("21_kovjor_koridor3.png", Vector3(-17.55, 8.22, 0.35), Vector3(-20.45, 8.02, -0.89), true)
-	# 22. ковёр на южной стене коридора 4-го этажа
-	player.flashlight.light_energy = 5.5
-	await _take("22_kovjor_koridor4.png", Vector3(13.65, 11.52, -0.35), Vector3(10.92, 11.32, 0.89), true)
 	player.flashlight.light_energy = 7.5
 	get_tree().quit()
 
