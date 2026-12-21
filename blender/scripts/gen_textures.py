@@ -450,6 +450,80 @@ def tex_plaid():
     save(img, "tex_plaid.png")
 
 
+def tex_panelka():
+    """Фасад панельной пяти/девятиэтажки (тайл 5.6 м = 3 окна × 2 этажа): серые панели со швами,
+    тёмные окна (часть с фанерой, шторой или решёткой), потёки и грязь."""
+    S = 512
+    cw, ch = S / 3.0, S / 2.0
+    img = Image.new("RGB", (S, S), (104, 102, 96))
+    d = ImageDraw.Draw(img)
+    rnd = random.Random(71)
+    for r in range(2):
+        for c in range(3):
+            v = rnd.uniform(0.84, 1.12)
+            col = (int(104 * v), int(102 * v), int(95 * v))
+            d.rectangle([int(c * cw), int(r * ch), int((c + 1) * cw), int((r + 1) * ch)], fill=col)
+    seam = (44, 42, 38)
+    for r in range(3):
+        y = int(r * ch)
+        d.rectangle([0, max(0, y - 3), S, y + 2], fill=seam)
+    for c in range(3):
+        x = int(c * cw)
+        d.rectangle([max(0, x - 2), 0, x + 2, S], fill=seam)
+    for r in range(2):
+        for c in range(3):
+            cx = (c + 0.5) * cw
+            cy = (r + 0.5) * ch
+            x0, x1 = cx - 43, cx + 43
+            y0, y1 = cy - 60, cy + 60
+            d.rectangle([x0 - 5, y0 - 5, x1 + 5, y1 + 5], fill=(140, 136, 124))
+            d.rectangle([x0, y0, x1, y1], fill=(20, 24, 32))
+            k = rnd.random()
+            if k < 0.20:
+                d.polygon([(x0, y1), (x0 + 48, y1), (x0, y0 + 42)], fill=(74, 70, 60))
+            elif k < 0.42:
+                d.rectangle([x0, y0, x1, y0 + 32], fill=(98, 88, 74))
+            elif k < 0.54:
+                for bx in range(x0 - 12, x1 + 14, 14):
+                    d.line([(bx, y0 - 4), (bx, y1 + 4)], fill=(62, 60, 56), width=3)
+            d.line([(cx, y0), (cx, y1)], fill=(138, 134, 122), width=5)
+            d.line([(x0, cy - 14), (x1, cy - 14)], fill=(138, 134, 122), width=5)
+            d.rectangle([x0 - 8, y1 + 5, x1 + 8, y1 + 11], fill=(124, 120, 110))
+    arr = np.array(img, float)
+    arr *= (0.80 + 0.34 * fbm(1101)[..., None])
+    st = tnoise(6, 110, 1103)
+    mask = np.clip((st - 0.58) * 3.0, 0, 1) * 0.45
+    arr = arr * (1 - mask[..., None]) + np.array([48, 42, 36], float) * mask[..., None]
+    d1 = np.clip((tnoise(140, 100, 1107) - 0.55) * 2.6, 0, 1) * 0.35
+    arr = arr * (1 - d1[..., None]) + np.array([58, 56, 50], float) * d1[..., None]
+    g = tnoise(1.4, 1.4, 1111) - 0.5
+    arr += 12 * g[..., None]
+    save(arr, "tex_panelka.png")
+
+
+def tex_asphalt_yard():
+    """Дворовый асфальт (тайл 4 м): тёмный, с заплатами, трещинами, масляными пятнами и лужами."""
+    base = np.array([54, 55, 58], float)
+    img = np.zeros((H, W, 3)) + base
+    img *= (0.72 + 0.45 * fbm(1201)[..., None])
+    rnd = random.Random(77)
+    for _ in range(4):
+        x0, y0 = rnd.randint(0, W - 130), rnd.randint(0, H - 110)
+        w, h = rnd.randint(50, 120), rnd.randint(40, 100)
+        img[y0:y0 + h, x0:x0 + w] *= rnd.uniform(0.76, 1.2)
+    cr = cracks_layer(1211, 10, blur=0.5)
+    cr2 = np.roll(cracks_layer(1213, 7, blur=0.5), (140, 200), axis=(0, 1))
+    cr = np.clip(cr + cr2, 0, 1)
+    img = img * (1 - 0.62 * cr[..., None]) + np.array([20, 20, 22], float) * (0.62 * cr[..., None])
+    oil = _blob_mask(0.90, 1217, 34, 28, 5.0)
+    img = img * (1 - 0.55 * oil[..., None]) + np.array([16, 16, 18], float) * (0.55 * oil[..., None])
+    pud = _blob_mask(0.925, 1221, 46, 38, 3.0)
+    img = img * (1 - 0.7 * pud[..., None]) + np.array([26, 32, 44], float) * (0.7 * pud[..., None])
+    g = tnoise(1.5, 1.5, 1231) - 0.5
+    img += 14 * g[..., None]
+    save(img, "tex_asphalt_yard.png")
+
+
 if __name__ == "__main__":
     tex_plaster_ochre()
     tex_rust_base()
@@ -462,4 +536,6 @@ if __name__ == "__main__":
     tex_concrete()
     tex_wood_dark()
     tex_plaid()
+    tex_panelka()
+    tex_asphalt_yard()
     print("ALL TEXTURES DONE ->", OUT)

@@ -277,13 +277,16 @@ func _setup_lights() -> void:
 	moon.position = Vector3(0.0, 30.0, 0.0)
 	moon.look_at(moon.position + Vector3(-0.47, -0.47, -0.67), Vector3.UP)
 
-	# Уличные фонари (Blender: x, y=-11.3, z=4.88 -> Godot: x, 4.88, -y)
-	for p in [Vector3(-1.0, 4.88, 12.53), Vector3(26.5, 4.88, 12.53)]:
+	# Уличные фонари (Blender: x, y, z=4.88 -> Godot: x, 4.88, -(y-1.23))
+	for p in [Vector3(-1.0, 4.88, 12.53), Vector3(26.5, 4.88, 12.53), Vector3(-24.6, 4.88, 12.83)]:
 		_add_omni(p, Color(0.58, 0.72, 1.0), 8.5, 28.0, true, 1.15)
 
 	# Лампы над подъездами (мягче, чтобы не засвечивать стену с номером этажа)
 	for x in [-26.94, 26.94]:
 		_add_omni(Vector3(x, 2.46, 6.62), Color(1.0, 0.58, 0.28), 2.2, 6.8, false, 1.3)
+
+	# Свет у магазина «ПРОДУКТЫ 24»: лампа над дверью + засветка вывески
+	_add_omni(Vector3(31.9, 2.35, 10.75), Color(1.0, 0.78, 0.48), 2.6, 8.5, false, 1.3)
 
 	# Свет в комнате ГГ (Blender: x, y, z -> Godot: x, z, -y)
 	_add_omni(Vector3(-22.75, 1.15, 4.92), Color(0.35, 0.58, 1.0), 1.95, 7.0, false, 1.45)  # монитор
@@ -864,7 +867,22 @@ func _run_screenshot_tour() -> void:
 	await _take("19_musoroprovod.png", Vector3(-26.15, 4.92, 3.25), Vector3(-29.35, 4.60, 4.65), true)
 	# 20. радиатор и бутылки на подоконнике торцевого окна (лестничная клетка 3-го этажа)
 	await _take("20_radiator_okno.png", Vector3(-27.15, 8.22, -1.55), Vector3(-29.35, 7.55, -2.90), true)
+	# 21. район: двор целиком (гаражи, площадка, магазин, столбы)
+	await _take("21_dvor_rayon.png", Vector3(30.0, 2.7, 12.4), Vector3(-6.0, 0.9, 21.5), false)
+	# 22. магазин «ПРОДУКТЫ 24» у восточного подъезда
+	await _take("22_magazin_24.png", Vector3(27.2, 2.0, 10.9), Vector3(33.0, 2.1, 10.6), false)
+	# 23. ларёк «ПИВО» у западного подъезда
+	player.flashlight.light_energy = 5.5
+	await _take("23_kiosk_pivo.png", Vector3(-16.2, 2.05, 8.9), Vector3(-20.25, 1.30, 11.3), true)
+	# 24. мусорная площадка (контейнеры, ограда, пакеты)
+	await _take("24_musorka.png", Vector3(-3.4, 2.05, 10.7), Vector3(-8.8, 0.7, 15.4), true)
+	# 25. детская площадка (песочница с грибком, качели, покрышки)
+	await _take("25_ploshchadka.png", Vector3(11.9, 2.1, 11.2), Vector3(7.2, 0.9, 17.6), true)
+	# 26. гаражи (открытый гараж, номера, граффити) и разобранная машина
+	await _take("26_garazhi.png", Vector3(-4.6, 2.1, 20.2), Vector3(-19.0, 1.2, 26.0), true)
 	player.flashlight.light_energy = 7.5
+	# 27. вид через дорогу: панельки спального района
+	await _take("27_panelki.png", Vector3(-3.0, 2.6, 17.5), Vector3(6.0, 8.0, 54.0), false)
 	get_tree().quit()
 
 

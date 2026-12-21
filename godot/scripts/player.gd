@@ -118,13 +118,24 @@ func _try_step_up(delta: float) -> void:
 	var raised := from.translated(up)
 	if test_move(raised, horiz):
 		return
-	var fwd := raised.translated(horiz)
-	var col := KinematicCollision3D.new()
-	if test_move(fwd, Vector3.DOWN * (STEP_HEIGHT + 0.04), col):
+	var hdir := horiz.normalized()
+	# Спуск ищем с нескольких точек впереди: если капсула едва зашла за край ступени,
+	# луч из первой точки цепляет угол (наклонная нормаль) и даёт неверную высоту подъёма.
+	for extra in [0.0, 0.10, 0.20, 0.28]:
+		var adv: Vector3 = horiz + hdir * float(extra)
+		if extra > 0.0 and test_move(raised, adv):
+			break
+		var fwd := raised.translated(adv)
+		var col := KinematicCollision3D.new()
+		if not test_move(fwd, Vector3.DOWN * (STEP_HEIGHT + 0.04), col):
+			continue
+		if col.get_normal().y < 0.88:
+			continue          # зацепили угол ступени — пробуем чуть дальше
 		var travel := col.get_travel().length()
 		var rise := STEP_HEIGHT - travel
 		if rise > 0.015 and rise <= STEP_HEIGHT:
 			global_position.y += rise
+		return
 
 func _physics_process(delta: float) -> void:
 	if _ui_blocked():

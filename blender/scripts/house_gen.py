@@ -126,9 +126,9 @@ ROOM_Y_S = (-IY, -CORR_Y1 - T_CORR)
 
 ROOT_NAME = "ДОМ_СТАЛИНКА"
 TEX_DIR = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "textures"))
-LAMP_POS = [(-1.0, -11.3), (26.5, -11.3)]     # уличные фонари (x, y)
+LAMP_POS = [(-1.0, -11.3), (26.5, -11.3), (-24.6, -11.6)]     # уличные фонари (x, y)
 TREE_POS = [(-22.0, -12.6), (-8.5, -12.0), (7.5, -12.8), (17.5, -11.9),
-            (36.0, -11.0), (-37.0, -11.2), (9.0, 11.5), (-13.0, 12.0), (25.0, 11.0)]
+            (47.0, -12.0), (-37.0, -11.2), (9.0, 11.5), (-13.0, 12.0), (25.0, 11.0)]
 
 
 # ============================ КОЛЛЕКЦИИ И МАТЕРИАЛЫ ============================
@@ -752,8 +752,8 @@ def setup():
     M = _mats()
     site = _coll("Площадка")
     _make_obj("Площадка_газон", [(-90.0, 90.0, -70.0, 70.0, -0.80, -0.45)], M["ground"], site)
-    walk = [(-38.0, 38.0, -10.8, -HY, -0.45, -0.425),
-            (-38.0, 38.0, HY, 9.0, -0.45, -0.425)]
+    # северный тротуар; южный двор целиком строит district.py (асфальт с текстурой)
+    walk = [(-38.0, 38.0, HY, 9.0, -0.45, -0.425)]
     _make_obj("Площадка_асфальт", walk, M["asphalt"], site)
     _trees_object(M, site)
     _street_lamp(M, site)
@@ -1073,6 +1073,8 @@ def build_all():
     for n in range(1, FLOORS + 1):
         build_floor(n)
     finish_top()
+    import district
+    district.build_district()
     setup_lighting()
     build_gg_room()
 
