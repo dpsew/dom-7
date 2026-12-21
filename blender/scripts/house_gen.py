@@ -269,6 +269,8 @@ def _mats():
         "frame": _mat_img("Рамы_окон_облупившиеся", "tex_decor_white.png", tile=1.6, rough=0.75, value=0.78),
         "glass": _mat("Стекло_тёмное", (0.006, 0.010, 0.016), 0.08, metallic=0.0),
         "stair": _mat_img("Лестница_бетон_тёмный", "tex_concrete.png", tile=2.2, rough=0.92, value=0.7),
+        "rail": _mat("Перила_металл", (0.055, 0.06, 0.065), 0.42, metallic=0.6,
+                     grime=(0.02, 0.02, 0.022), gscale=1.2, gpos=(0.40, 0.64)),
         "plywood": _mat_img("Фанера_заколоченных_окон", "tex_wood_dark.png", tile=0.5, rough=0.9,
                             value=1.35, saturation=1.1, tint=(1.0, 0.88, 0.72)),
         "entr_door": _mat("Дверь_подъезда", (0.04, 0.06, 0.052), 0.6,
@@ -895,23 +897,24 @@ def build_floor(n):
         _make_obj("Э%d_Фанера_на_окнах" % n, boards, M["plywood"], col)
     _make_obj("Э%d_Декор_окон" % n, decor, M["decor"], col)
 
-    # --- 7. Лестница ---
-    if n < FLOORS:
-        st = []
-        half = H_STORY / 2.0
-        # Западная клетка: u растёт вправо (от торца к коридору) — площадка у торцевой стены.
-        # Восточная клетка: зеркально, u растёт влево (площадка у восточной торцевой стены, выход к коридору).
-        for core_i, cx_start in enumerate((STAIR_X_W[0], STAIR_X_E[0])):
-            _sgn = 1.0 if core_i == 0 else -1.0
-            _base = cx_start if core_i == 0 else (cx_start + STAIR_L)
+    # --- 7. Лестница: ступени (этажи 1..6), парапеты и поручни (все этажи, включая 7-й) ---
+    st = []
+    rail = []
+    half = H_STORY / 2.0
+    # Западная клетка: u растёт вправо (от торца к коридору) — площадка у торцевой стены.
+    # Восточная клетка: зеркально, u растёт влево (площадка у восточной торцевой стены, выход к коридору).
+    for core_i, cx_start in enumerate((STAIR_X_W[0], STAIR_X_E[0])):
+        _sgn = 1.0 if core_i == 0 else -1.0
+        _base = cx_start if core_i == 0 else (cx_start + STAIR_L)
 
-            def U(u, _b=_base, _s=_sgn):
-                return _b + _s * u
+        def U(u, _b=_base, _s=_sgn):
+            return _b + _s * u
 
-            def BX(u0, u1, y0, y1, za, zb):
-                a, b = sorted((U(u0), U(u1)))
-                return (a, b, y0, y1, za, zb)
+        def BX(u0, u1, y0, y1, za, zb):
+            a, b = sorted((U(u0), U(u1)))
+            return (a, b, y0, y1, za, zb)
 
+        if n < FLOORS:
             st.append(BX(0.0, MID_DEPTH, -HOLE_Y, HOLE_Y, z0 + half - 0.22, z0 + half))
             for i in range(1, N_RISERS):
                 u1 = MID_DEPTH + RUN - (i - 1) * GOING
@@ -921,14 +924,25 @@ def build_floor(n):
                 u0 = MID_DEPTH + (i - 1) * GOING
                 u1 = u0 + GOING
                 st.append(BX(u0, u1, 0.08, 1.35, z0, z0 + half + i * RISER))
-            st.append(BX(0.0, MID_DEPTH + RUN, -HOLE_Y - 0.08, -HOLE_Y + 0.08, z0, z0 + 0.95))
-            st.append(BX(0.0, MID_DEPTH + RUN, HOLE_Y - 0.08, HOLE_Y + 0.08, z0, z0 + 0.95))
-        _make_obj("Э%d_Лестница" % n, st, M["stair"], col)
+        # парапеты вдоль проёма и металлические поручни поверх них
+        st.append(BX(0.0, MID_DEPTH + RUN, -HOLE_Y - 0.08, -HOLE_Y + 0.08, z0, z0 + 0.95))
+        st.append(BX(0.0, MID_DEPTH + RUN, HOLE_Y - 0.08, HOLE_Y + 0.08, z0, z0 + 0.95))
+        rail.append(BX(0.0, MID_DEPTH + RUN, -HOLE_Y - 0.035, -HOLE_Y + 0.035, z0 + 0.95, z0 + 1.0))
+        rail.append(BX(0.0, MID_DEPTH + RUN, HOLE_Y - 0.035, HOLE_Y + 0.035, z0 + 0.95, z0 + 1.0))
+        if n == FLOORS:
+            # На верхнем этаже марш A уже не поднимается — ограждаем край проёма со стороны полосы A,
+            # чтобы с площадки 7-го этажа нельзя было упасть в лестничный проём.
+            st.append(BX(3.69, 3.77, -HOLE_Y, 0.04, z0, z0 + 0.95))
+            rail.append(BX(3.69, 3.77, -HOLE_Y + 0.03, 0.01, z0 + 0.95, z0 + 1.0))
+    _make_obj("Э%d_Лестница" % n, st, M["stair"], col)
+    _make_obj("Э%d_Перила" % n, rail, M["rail"], col)
 
     if n == 1:
         import props_first
         props_first.build_floor1_props(col)
     add_corridor_stencils(n)
+    import props_floors
+    props_floors.add_floor_details(col, n)
     print("Этаж %d готов (z=%.2f..%.2f), объектов: %d" % (n, z0, zt, len(col.objects)))
 
 
