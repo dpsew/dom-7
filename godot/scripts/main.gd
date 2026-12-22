@@ -9,6 +9,7 @@ const SHOT_DIR := "A:/neiro/kitai/game/art/godot"
 const AUDIO_DIR := "res://assets/audio/"
 const NOTE_TEX_DIR := "res://assets/textures/notes/"
 const KLAVA_TEX := "res://assets/textures/klava_portrait.png"
+const SPILL_TEX := "res://assets/textures/door_spill.png"
 
 # Цвета грехов по этажам (1..7): Гордыня, Зависть, Чревоугодие, Блуд, Гнев, Алчность, Уныние
 const SIN_COLORS := [
@@ -105,6 +106,20 @@ var sfx_player: AudioStreamPlayer
 var blip_player: AudioStreamPlayer
 var _creak_timer := 9.0
 
+# --- атмосфера квартир / интерактив (грузится из apartment_lights.json) ---
+var _hall_lights: Array = []          # OmniLight прихожих/коридорчиков
+var _room_lights: Array = []          # OmniLight жилых комнат
+var fx_bulbs: Array = []              # плафоны (можно включать/выключать)
+var fx_tvs: Array = []                # экраны телевизоров
+var fx_radios: Array = []             # шкалы радиоприёмников
+var fx_glows: Array = []              # свет из-под двери + мини-подсветка у порога
+var _glow_by_apt: Dictionary = {}     # номер квартиры -> glow
+var interactives: Array = []          # всё, на что можно нажать E (выключатели, ТВ, радио, ящики)
+var _door_sounds: Array = []          # приглушённые звуки за дверями
+var toast_label: Label
+var _toast_text := ""
+var _toast_t := 0.0
+
 
 func _ready() -> void:
 	var args := OS.get_cmdline_user_args()
@@ -115,6 +130,7 @@ func _ready() -> void:
 	_build_overlay()
 	_build_ui()
 	_build_audio()
+	_build_fixtures()
 	if "--screenshot" in args:
 		_auto = true
 		_run_screenshot_tour()
@@ -308,21 +324,6 @@ func _setup_lights() -> void:
 	_add_omni(Vector3(-31.427, 16.62, 5.15), Color(1.0, 0.55, 0.26), 0.5, 2.8, false, 1.4)    # щель под дверью
 	_add_omni(Vector3(-33.177, 18.40, 7.10), Color(0.30, 0.42, 0.70), 0.5, 7.5, false, 1.3)    # отсвет
 
-	# Тёплый свет в квартирах (лампы в прихожих/внутренних коридорах): данные из apartment_lights.json
-	var light_path := "res://scripts/apartment_lights.json"
-	if FileAccess.file_exists(light_path):
-		var fj := FileAccess.open(light_path, FileAccess.READ)
-		if fj != null:
-			var jd = JSON.parse_string(fj.get_as_text())
-			if typeof(jd) == TYPE_DICTIONARY and jd.has("lights"):
-				for lp in jd["lights"]:
-					_add_omni(Vector3(float(lp[0]), float(lp[1]), float(lp[2])), Color(1.0, 0.76, 0.50), 1.75, 9.5, false, 1.2)
-			if typeof(jd) == TYPE_DICTIONARY and jd.has("room_lights"):
-				# лампы в жилых комнатах квартир (включённые; тёплые/холодные)
-				for rl in jd["room_lights"]:
-					var cold: bool = int(rl[3]) == 1
-					var rc := Color(0.72, 0.82, 1.0) if cold else Color(1.0, 0.78, 0.52)
-					_add_omni(Vector3(float(rl[0]), float(rl[1]), float(rl[2])), rc, 1.15 if cold else 1.35, 7.0, false, 1.5)
 	# Тусклый красный отсвет кабин лифтов 7-го этажа (точка прибытия)
 	for lx in [-39.95, 39.95]:
 		_add_omni(Vector3(lx, 21.05, 3.50), Color(1.0, 0.16, 0.10), 1.35, 6.5, false, 1.4)
@@ -445,6 +446,7 @@ func _build_overlay() -> void:
 		Vector2(10, 460), Vector2(834, 16), 11, Color(0.86, 0.84, 0.78, 0.72))
 	prompt_label = _label(layer, "", Vector2(127, 430), Vector2(600, 20), 14, Color(1.0, 0.88, 0.60, 0.96), HORIZONTAL_ALIGNMENT_CENTER)
 	prompt_label.visible = false
+	toast_label = _label(layer, "", Vector2(77, 402), Vector2(700, 20), 13, Color(0.92, 0.86, 0.72, 0.0), HORIZONTAL_ALIGNMENT_CENTER)
 	title_label.visible = true
 	hint_label.visible = true
 
@@ -554,7 +556,8 @@ func _loop3d(nm: String, pos: Vector3, vol: float, maxd: float) -> AudioStreamPl
 
 func _build_audio() -> void:
 	for nm in ["step_1", "step_2", "step_3", "step_4", "creak_1", "creak_2", "creak_3", "paper",
-			"bang_1", "bang_2", "glitch", "blip", "hum_loop", "amb_interior_loop", "amb_exterior_loop"]:
+			"bang_1", "bang_2", "glitch", "blip", "hum_loop", "amb_interior_loop", "amb_exterior_loop",
+			"tv_loop", "door_tv", "radio_loop", "door_radio", "door_steps", "door_cry", "click", "mail_clank"]:
 		var path: String = AUDIO_DIR + nm + ".wav"
 		if ResourceLoader.exists(path):
 			snd[nm] = load(path)
@@ -601,20 +604,38 @@ func _is_indoor() -> bool:
 
 
 # ============================================================================ ВЗАИМОДЕЙСТВИЕ / UI-ЛОГИКА
-func _open_note(idx: int) -> void:
-	if idx < 0 or idx >= notes.size():
-		return
+func _open_paper(tex_file: String, _title: String) -> void:
+	# показать лист бумаги (записку, письмо из ящика): текстура из assets/textures/notes/
 	ui_open = true
 	_ui_mode = "note"
-	_cur_note_idx = idx
-	notes[idx]["read"] = true
-	var tp: String = NOTE_TEX_DIR + str(NOTES_DATA[idx]["tex"])
+	_cur_note_idx = -1
+	var tp: String = NOTE_TEX_DIR + tex_file
 	if ResourceLoader.exists(tp):
 		note_rect.texture = load(tp)
 	note_root.visible = true
 	prompt_label.visible = false
 	_set_hud_visible(false)
 	_play_sfx("paper", -6.0, randf_range(0.92, 1.08))
+
+
+func _open_note(idx: int) -> void:
+	if idx < 0 or idx >= notes.size():
+		return
+	notes[idx]["read"] = true
+	_open_paper(str(NOTES_DATA[idx]["tex"]), str(notes[idx]["name"]))
+
+
+func _show_toast(txt: String) -> void:
+	_toast_text = txt
+	_toast_t = 2.8
+
+
+func _open_mailbox(mb: Dictionary) -> void:
+	_play_sfx("mail_clank", -7.0, randf_range(0.94, 1.06))
+	if str(mb["tex"]) == "":
+		_show_toast("Ящик № %d пуст. Только пыль и старые квитанции." % int(mb["num"]))
+		return
+	_open_paper(str(mb["tex"]), str(mb["title"]))
 
 
 func _close_note() -> void:
@@ -729,7 +750,45 @@ func _find_target() -> Dictionary:
 			if kdist < best_d:
 				best_d = kdist
 				best = {"kind": "klava", "idx": -1}
+	# выключатели, телевизоры, радио, почтовые ящики
+	for ii in range(interactives.size()):
+		var it: Dictionary = interactives[ii]
+		var ip: Vector3 = it["pos"]
+		var idv: Vector3 = ip - eye
+		var along: float = idv.dot(fwd)
+		if along < 0.12 or along > float(it["maxd"]):
+			continue
+		var perp: float = (idv - fwd * along).length()
+		if perp > float(it["r"]) + along * 0.07:
+			continue
+		if not _los_clear(eye, ip, idv.length()):
+			continue
+		var score: float = along + perp * 2.5
+		if score < best_d:
+			best_d = score
+			best = {"kind": str(it["kind"]), "idx": ii}
 	return best
+
+
+func _prompt_for(t: Dictionary) -> String:
+	match str(t["kind"]):
+		"note":
+			return "[ E ]   Прочитать: " + str(notes[int(t["idx"])]["name"])
+		"klava":
+			return "[ E ]   Поговорить: КЛАВА"
+		"switch":
+			var lb: Dictionary = fx_bulbs[int(t["idx"])]
+			return "[ E ]   Выключатель: " + ("выключить свет" if lb["on"] else "включить свет")
+		"tv":
+			return "[ E ]   Телевизор: " + ("выключить" if fx_tvs[int(t["idx"])]["on"] else "включить")
+		"radio":
+			return "[ E ]   Радио: " + ("выключить" if fx_radios[int(t["idx"])]["on"] else "включить")
+		"mailbox":
+			var mb: Dictionary = interactives[int(t["idx"])]
+			if str(mb["tex"]) != "":
+				return "[ E ]   Открыть: Почтовый ящик № %d" % int(mb["num"])
+			return "[ E ]   Проверить: Почтовый ящик № %d" % int(mb["num"])
+	return ""
 
 
 func _update_prompt() -> void:
@@ -741,20 +800,27 @@ func _update_prompt() -> void:
 	if _prompt_target.is_empty():
 		prompt_label.visible = false
 	else:
-		if str(_prompt_target["kind"]) == "note":
-			prompt_label.text = "[ E ]   Прочитать: " + str(notes[int(_prompt_target["idx"])]["name"])
-		else:
-			prompt_label.text = "[ E ]   Поговорить: КЛАВА"
+		prompt_label.text = _prompt_for(_prompt_target)
 		prompt_label.visible = true
 
 
 func _try_interact() -> void:
 	if _prompt_target.is_empty():
 		return
-	if str(_prompt_target["kind"]) == "note":
-		_open_note(int(_prompt_target["idx"]))
-	elif str(_prompt_target["kind"]) == "klava":
+	var kind := str(_prompt_target["kind"])
+	var idx := int(_prompt_target["idx"])
+	if kind == "note":
+		_open_note(idx)
+	elif kind == "klava":
 		_start_dialogue(KLAVA_REPEAT)
+	elif kind == "switch":
+		_toggle_lamp(idx)
+	elif kind == "tv":
+		_toggle_tv(idx)
+	elif kind == "radio":
+		_toggle_radio(idx)
+	elif kind == "mailbox":
+		_open_mailbox(interactives[idx])
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -785,6 +851,59 @@ func _process(delta: float) -> void:
 		if sin(_t * 0.7 + ph * 5.0) > 0.985:
 			f *= 0.5
 		l.light_energy = base * f
+	# --- атмосфера квартир ---
+	# телевизоры: лёгкое мерцание экрана
+	for tv in fx_tvs:
+		if tv["on"]:
+			var tph: float = tv["phase"]
+			var tf := 0.88 + 0.08 * sin(_t * 9.0 + tph) + 0.04 * sin(_t * 23.0 + tph * 2.1)
+			if sin(_t * 1.3 + tph) > 0.985:
+				tf *= 0.55
+			tv["mat"].emission_energy_multiplier = float(tv["base"]) * tf
+	# свет из-под дверей: иногда гаснет, когда проходишь мимо
+	if not fx_glows.is_empty():
+		var gp0: Vector3 = player.global_position
+		for g in fx_glows:
+			if not g["flick"] or not g["on"]:
+				continue
+			if absf(gp0.y - float(g["y0"])) > 2.6:
+				if g["dark"]:
+					g["dark"] = false
+					_apply_glow(g)
+				continue
+			var gd: float = Vector2(gp0.x - float(g["x"]), gp0.z - float(g["z"])).length()
+			if gd < 3.4:
+				g["timer"] = float(g["timer"]) - delta
+				if float(g["timer"]) <= 0.0:
+					if g["dark"]:
+						g["dark"] = false
+						g["timer"] = randf_range(1.8, 4.8)
+					else:
+						g["dark"] = true
+						g["timer"] = randf_range(0.7, 2.3)
+					_apply_glow(g)
+			elif g["dark"]:
+				g["dark"] = false
+				g["timer"] = randf_range(0.4, 1.4)
+				_apply_glow(g)
+	# звуки за дверями: затихают, когда подходишь вплотную
+	if not _door_sounds.is_empty():
+		var pp: Vector3 = player.global_position
+		for ds in _door_sounds:
+			var sp: Vector3 = ds["pos"]
+			var dd: float = Vector3(pp.x - sp.x, 0.0, pp.z - sp.z).length()
+			if absf(pp.y - (sp.y - 1.05)) > 2.6:
+				dd = 99.0
+			var fade: float = clampf((dd - 1.05) / 1.75, 0.0, 1.0)
+			fade = fade * fade * (3.0 - 2.0 * fade)
+			var wob: float = 1.0 + 0.10 * sin(_t * 0.7 + float(ds["phase"]))
+			ds["p"].volume_db = linear_to_db(maxf(float(ds["base_lin"]) * fade * wob, 0.0004))
+	# тост-сообщение (пустой ящик и т.п.)
+	if _toast_t > -0.1:
+		_toast_t -= delta
+		if toast_label != null:
+			toast_label.text = _toast_text if _toast_t > 0.0 else ""
+			toast_label.add_theme_color_override("font_color", Color(0.92, 0.86, 0.72, clampf(_toast_t, 0.0, 1.0)))
 	# Клава: лёгкое парение и «глитч» спрайта
 	if klava_sprite != null:
 		var bob := sin(_t * 1.6) * 0.025
@@ -817,6 +936,352 @@ func _process(delta: float) -> void:
 			if Vector2(gp.x - _klava_pos.x, gp.z - _klava_pos.z).length() < 10.0:
 				_klava_triggered = true
 				_start_dialogue(KLAVA_DIALOGUE)
+
+
+# ============================================================================ АТМОСФЕРА КВАРТИР / ИНТЕРАКТИВ
+func _make_loop_player(nm: String, pos: Vector3, vol_db: float, maxd: float) -> AudioStreamPlayer3D:
+	if not snd.has(nm):
+		return null
+	var p := AudioStreamPlayer3D.new()
+	p.stream = snd[nm]
+	p.position = pos
+	p.volume_db = vol_db
+	p.max_distance = maxd
+	p.unit_size = 1.4
+	p.attenuation_model = AudioStreamPlayer3D.ATTENUATION_INVERSE_DISTANCE
+	add_child(p)
+	p.set_meta("want", false)
+	p.finished.connect(func() -> void:
+		if bool(p.get_meta("want", false)):
+			p.play())
+	return p
+
+
+func _apply_glow(g: Dictionary) -> void:
+	var vis: bool = bool(g["on"]) and not bool(g["dark"])
+	g["strip"].visible = vis
+	g["spill"].visible = vis
+	g["light"].visible = vis
+
+
+func _build_fixtures() -> void:
+	var path := "res://scripts/apartment_lights.json"
+	if not FileAccess.file_exists(path):
+		return
+	var fj := FileAccess.open(path, FileAccess.READ)
+	if fj == null:
+		return
+	var jd = JSON.parse_string(fj.get_as_text())
+	if typeof(jd) != TYPE_DICTIONARY:
+		return
+	# --- свет прихожих/коридорчиков и жилых комнат ---
+	for lp in jd.get("lights", []):
+		var lon: bool = int(lp[3]) == 1
+		var l := _add_omni(Vector3(float(lp[0]), float(lp[1]), float(lp[2])), Color(1.0, 0.76, 0.50), 1.75 if lon else 0.0, 9.5, false, 1.2)
+		_hall_lights.append(l)
+	for rl in jd.get("room_lights", []):
+		var cold: bool = int(rl[3]) == 1
+		var ron: bool = int(rl[4]) == 1
+		var rc := Color(0.72, 0.82, 1.0) if cold else Color(1.0, 0.78, 0.52)
+		var re: float = (1.15 if cold else 1.35) if ron else 0.0
+		_room_lights.append(_add_omni(Vector3(float(rl[0]), float(rl[1]), float(rl[2])), rc, re, 7.0, false, 1.5))
+	# --- плафоны жилых комнат и прихожих + настенные выключатели ---
+	var bulb_mesh := BoxMesh.new()
+	bulb_mesh.size = Vector3(0.40, 0.14, 0.40)
+	var sw_mesh := BoxMesh.new()
+	sw_mesh.size = Vector3(0.086, 0.12, 0.026)
+	var sw_mat := StandardMaterial3D.new()
+	sw_mat.albedo_color = Color(0.74, 0.68, 0.50)
+	sw_mat.roughness = 0.55
+	for lf in jd.get("lamps", []):
+		var lcold: bool = int(lf[3]) == 1
+		var lon2: bool = int(lf[4]) == 1
+		var grp: int = int(lf[5])
+		var lidx: int = int(lf[6])
+		var apt: int = int(lf[11])
+		var bmat := StandardMaterial3D.new()
+		bmat.roughness = 0.5
+		bmat.emission_enabled = true
+		bmat.emission = Color(0.72, 0.84, 1.0) if lcold else Color(1.0, 0.80, 0.48)
+		var e_on: float = 1.9 if lcold else 2.35
+		bmat.emission_energy_multiplier = e_on if lon2 else 0.0
+		bmat.albedo_color = (Color(0.35, 0.38, 0.45) if lcold else Color(0.42, 0.36, 0.25)) if lon2 else Color(0.14, 0.13, 0.12)
+		var bm := MeshInstance3D.new()
+		bm.mesh = bulb_mesh
+		bm.material_override = bmat
+		bm.position = Vector3(float(lf[0]), float(lf[1]), float(lf[2]))
+		bm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(bm)
+		var lnode: OmniLight3D = null
+		if grp == 0:
+			if lidx >= 0 and lidx < _hall_lights.size():
+				lnode = _hall_lights[lidx]
+		else:
+			if lidx >= 0 and lidx < _room_lights.size():
+				lnode = _room_lights[lidx]
+		var e_light: float = 1.75 if grp == 0 else (1.15 if lcold else 1.35)
+		var bi := fx_bulbs.size()
+		fx_bulbs.append({"mat": bmat, "on": lon2, "cold": lcold, "e_on": e_on, "e_light": e_light,
+			"light": lnode, "grp": grp, "apt": apt})
+		var sw := MeshInstance3D.new()
+		sw.mesh = sw_mesh
+		sw.material_override = sw_mat
+		sw.position = Vector3(float(lf[7]), float(lf[8]), float(lf[9]))
+		sw.rotation.y = float(lf[10])
+		add_child(sw)
+		interactives.append({"kind": "switch", "pos": sw.position, "r": 0.13, "maxd": 2.3, "idx": bi, "name": "Выключатель"})
+	# --- телевизоры (экран + звук) ---
+	var tv_mesh := BoxMesh.new()
+	tv_mesh.size = Vector3(0.56, 0.30, 0.014)
+	for tf in jd.get("tvs", []):
+		var ton: bool = int(tf[3]) == 1
+		var tpos := Vector3(float(tf[0]), float(tf[1]), float(tf[2]))
+		var tmat := StandardMaterial3D.new()
+		tmat.roughness = 0.18
+		tmat.emission_enabled = true
+		tmat.emission = Color(0.48, 0.60, 0.92)
+		tmat.albedo_color = Color(0.10, 0.12, 0.16) if ton else Color(0.028, 0.03, 0.034)
+		var tmat_base := 1.5
+		tmat.emission_energy_multiplier = tmat_base if ton else 0.0
+		var tvm := MeshInstance3D.new()
+		tvm.mesh = tv_mesh
+		tvm.material_override = tmat
+		tvm.position = tpos
+		tvm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(tvm)
+		var ti := fx_tvs.size()
+		var taud := _make_loop_player("tv_loop", tpos, -12.0, 8.0)
+		if taud != null:
+			taud.unit_size = 1.1
+			if ton:
+				taud.set_meta("want", true)
+				taud.play()
+		fx_tvs.append({"mat": tmat, "on": ton, "base": tmat_base, "phase": float(ti) * 1.7, "player": taud, "pos": tpos})
+		interactives.append({"kind": "tv", "pos": tpos, "r": 0.34, "maxd": 2.6, "idx": ti, "name": "Телевизор"})
+	# --- радиоприёмники ---
+	for rf in jd.get("radios", []):
+		var raxis: int = int(rf[3])
+		var rw: float = float(rf[4])
+		var rht: float = float(rf[5])
+		var rpos := Vector3(float(rf[0]), float(rf[1]), float(rf[2]))
+		var rmesh := BoxMesh.new()
+		rmesh.size = Vector3(0.018, rht, rw) if raxis == 0 else Vector3(rw, rht, 0.018)
+		var rmat := StandardMaterial3D.new()
+		rmat.emission_enabled = true
+		rmat.emission = Color(1.0, 0.60, 0.22)
+		var ri := fx_radios.size()
+		var ron2: bool = ((int(rf[6]) * 13 + ri) % 10) < 4
+		rmat.emission_energy_multiplier = 1.7 if ron2 else 0.0
+		rmat.albedo_color = Color(0.30, 0.24, 0.15) if ron2 else Color(0.05, 0.048, 0.04)
+		var rmi := MeshInstance3D.new()
+		rmi.mesh = rmesh
+		rmi.material_override = rmat
+		rmi.position = rpos
+		add_child(rmi)
+		var raud := _make_loop_player("radio_loop", rpos, -9.0, 9.0)
+		if raud != null and ron2:
+			raud.set_meta("want", true)
+			raud.play()
+		fx_radios.append({"mat": rmat, "on": ron2, "player": raud, "pos": rpos})
+		interactives.append({"kind": "radio", "pos": rpos, "r": 0.20, "maxd": 2.4, "idx": ri, "name": "Радио"})
+	# --- свет из щелей под дверями, мини-подсветка у порога, звуки за дверями ---
+	_build_door_atmo(jd)
+	# --- почтовые ящики ---
+	_build_mailboxes(jd)
+	print("fixtures: hall_lights=", _hall_lights.size(), " room_lights=", _room_lights.size(),
+		" lamps=", fx_bulbs.size(), " tvs=", fx_tvs.size(), " radios=", fx_radios.size(),
+		" glows=", fx_glows.size(), " door_sounds=", _door_sounds.size(), " interactives=", interactives.size())
+
+
+func _build_door_atmo(jd: Dictionary) -> void:
+	var spill_mat := StandardMaterial3D.new()
+	spill_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	spill_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	spill_mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	spill_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	if ResourceLoader.exists(SPILL_TEX):
+		spill_mat.albedo_texture = load(SPILL_TEX)
+	spill_mat.albedo_color = Color(1.0, 0.80, 0.55, 1.0)
+	var strip_mat := StandardMaterial3D.new()
+	strip_mat.albedo_color = Color(0.22, 0.15, 0.08)
+	strip_mat.roughness = 0.6
+	strip_mat.emission_enabled = true
+	strip_mat.emission = Color(1.0, 0.74, 0.44)
+	strip_mat.emission_energy_multiplier = 2.4
+	var sound_kinds := ["door_tv", "door_radio", "door_steps", "door_cry"]
+	for dd in jd.get("doors", []):
+		var x0: float = float(dd[0])
+		var x1: float = float(dd[1])
+		var zw: float = float(dd[2])          # -1.0 (север) или +1.0 (юг)
+		var fl: int = int(dd[3])
+		var num: int = int(dd[4])
+		var hall_on: bool = int(dd[5]) == 1
+		var seed_v: int = int(dd[7])
+		var y0: float = float(fl - 1) * 3.3
+		var cx: float = (x0 + x1) * 0.5
+		var w: float = x1 - x0
+		var sgn: float = signf(zw)            # +1 юг, -1 север
+		var root := Node3D.new()
+		root.position = Vector3(cx, y0, 0.0)
+		add_child(root)
+		# светящаяся полоска у порога
+		var strip_mesh := BoxMesh.new()
+		strip_mesh.size = Vector3(w - 0.10, 0.014, 0.035)
+		var strip := MeshInstance3D.new()
+		strip.mesh = strip_mesh
+		strip.material_override = strip_mat
+		strip.position = Vector3(0.0, 0.012, zw - sgn * 0.05)
+		strip.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		root.add_child(strip)
+		# тёплое пятно на полу коридора
+		var quad := QuadMesh.new()
+		quad.size = Vector2(w + 0.26, 0.62)
+		var spill := MeshInstance3D.new()
+		spill.mesh = quad
+		spill.material_override = spill_mat
+		spill.position = Vector3(0.0, 0.014, zw - sgn * 0.31)
+		spill.rotation_degrees = Vector3(-90.0, 0.0, 0.0 if sgn < 0.0 else 180.0)
+		spill.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		root.add_child(spill)
+		# мини-подсветка у порога
+		var l := OmniLight3D.new()
+		l.position = Vector3(cx, y0 + 0.45, zw - sgn * 0.28)
+		l.light_color = Color(1.0, 0.70, 0.42)
+		l.light_energy = 0.55
+		l.omni_range = 2.8
+		l.omni_attenuation = 1.7
+		l.shadow_enabled = false
+		add_child(l)
+		var g := {"apt": num, "x": cx, "z": zw - sgn * 0.3, "y0": y0, "strip": strip, "spill": spill, "light": l,
+			"on": hall_on, "dark": false, "flick": hall_on and ((seed_v % 100) < 26),
+			"timer": 0.4 + float(seed_v % 37) * 0.1}
+		_apply_glow(g)
+		fx_glows.append(g)
+		_glow_by_apt[num] = g
+		# приглушённые звуки за дверью: тип и громкость детерминированно от номера квартиры и этажа
+		var rng := RandomNumberGenerator.new()
+		rng.seed = 1000 + num
+		if fl >= 2 and rng.randf() < 0.46:
+			var roll := rng.randf()
+			var kname := "door_steps"
+			if roll < 0.30:
+				kname = "door_tv"
+			elif roll < 0.48:
+				kname = "door_radio"
+			elif roll < 0.70:
+				kname = "door_cry"
+			if snd.has(kname):
+				var p := AudioStreamPlayer3D.new()
+				p.stream = snd[kname]
+				p.position = Vector3(cx, y0 + 1.05, zw - sgn * 0.35)
+				p.unit_size = 0.9
+				p.max_distance = 6.5
+				p.attenuation_model = AudioStreamPlayer3D.ATTENUATION_INVERSE_DISTANCE
+				p.pitch_scale = rng.randf_range(0.92, 1.08)
+				p.set_meta("want", true)
+				add_child(p)
+				p.finished.connect(func() -> void:
+					if bool(p.get_meta("want", false)):
+						p.play())
+				p.play()
+				var fnorm: float = clampf(float(fl - 1) / 6.0, 0.0, 1.0)
+				var base_db: float = lerpf(-28.0, -13.0, fnorm) + rng.randf_range(-2.0, 2.0)
+				_door_sounds.append({"p": p, "base_lin": db_to_linear(base_db), "pos": p.position,
+					"phase": rng.randf() * 6.28})
+
+
+func _build_mailboxes(jd: Dictionary) -> void:
+	var mnames := [
+		["mail_01.png", "КВИТАНЦИЯ ЖКХ"],
+		["mail_02.png", "ИЗВЕЩЕНИЕ"],
+		["mail_03.png", "РЕКЛАМА «ШЕСТЁРОЧКИ»"],
+		["mail_04.png", "ПИСЬМО ОТ КЛАВЫ"],
+		["mail_05.png", "ЗАПИСКА СОСЕДЕЙ"],
+		["mail_06.png", "ПАМЯТКА ЖИЛЬЦАМ"],
+	]
+	for mb in jd.get("mailboxes", []):
+		var pos := Vector3(float(mb[0]), float(mb[1]), float(mb[2]))
+		var num: int = int(mb[3])
+		var rng := RandomNumberGenerator.new()
+		rng.seed = 4242 + num * 17
+		var content := -1
+		if num == 7:
+			content = 3
+		elif num == 14:
+			content = 1
+		elif num == 23:
+			content = 2
+		elif num == 31:
+			content = 4
+		elif num == 38:
+			content = 5
+		elif rng.randf() < 0.30:
+			var rr := rng.randf()
+			content = 0 if rr < 0.42 else (2 if rr < 0.72 else (1 if rr < 0.84 else (5 if rr < 0.94 else 4)))
+		interactives.append({"kind": "mailbox", "pos": pos, "r": 0.105, "maxd": 2.2, "num": num,
+			"tex": (mnames[content][0] if content >= 0 else ""),
+			"title": (mnames[content][1] if content >= 0 else "Пусто")})
+
+
+func _toggle_lamp(idx: int) -> void:
+	var lb: Dictionary = fx_bulbs[idx]
+	lb["on"] = not bool(lb["on"])
+	var on: bool = lb["on"]
+	var m: StandardMaterial3D = lb["mat"]
+	m.emission_energy_multiplier = float(lb["e_on"]) if on else 0.0
+	if on:
+		m.albedo_color = Color(0.35, 0.38, 0.45) if lb["cold"] else Color(0.42, 0.36, 0.25)
+	else:
+		m.albedo_color = Color(0.14, 0.13, 0.12)
+	var lnode: OmniLight3D = lb["light"]
+	if lnode != null:
+		lnode.light_energy = float(lb["e_light"]) if on else 0.0
+	if int(lb["grp"]) == 0:
+		var g = _glow_by_apt.get(int(lb["apt"]))
+		if g != null:
+			g["on"] = on
+			if not on:
+				g["dark"] = false
+			_apply_glow(g)
+	_play_sfx("click", -6.0, randf_range(0.92, 1.08))
+
+
+func _toggle_tv(idx: int) -> void:
+	var tv: Dictionary = fx_tvs[idx]
+	tv["on"] = not bool(tv["on"])
+	var m: StandardMaterial3D = tv["mat"]
+	if tv["on"]:
+		m.emission_energy_multiplier = float(tv["base"])
+		m.albedo_color = Color(0.10, 0.12, 0.16)
+		if tv["player"] != null:
+			tv["player"].set_meta("want", true)
+			tv["player"].play()
+	else:
+		m.emission_energy_multiplier = 0.0
+		m.albedo_color = Color(0.028, 0.03, 0.034)
+		if tv["player"] != null:
+			tv["player"].set_meta("want", false)
+			tv["player"].stop()
+	_play_sfx("click", -6.0, randf_range(0.90, 1.05))
+
+
+func _toggle_radio(idx: int) -> void:
+	var rd: Dictionary = fx_radios[idx]
+	rd["on"] = not bool(rd["on"])
+	var m: StandardMaterial3D = rd["mat"]
+	if rd["on"]:
+		m.emission_energy_multiplier = 1.7
+		m.albedo_color = Color(0.30, 0.24, 0.15)
+		if rd["player"] != null:
+			rd["player"].set_meta("want", true)
+			rd["player"].play()
+	else:
+		m.emission_energy_multiplier = 0.0
+		m.albedo_color = Color(0.05, 0.048, 0.04)
+		if rd["player"] != null:
+			rd["player"].set_meta("want", false)
+			rd["player"].stop()
+	_play_sfx("click", -6.0, randf_range(0.88, 1.02))
 
 
 # ============================================================================ СЛУЖЕБНОЕ: СКРИНШОТЫ И АВТОТЕСТ
@@ -936,6 +1401,21 @@ func _run_screenshot_tour() -> void:
 	await _take("34_kvartira_T1_zhityo.png", Vector3(-37.56, 1.62, -5.73), Vector3(-37.01, 1.00, -8.78), false)
 	await _take("35_kvartira_T4_komnata.png", Vector3(-26.747, 1.62, -6.13), Vector3(-26.247, 1.00, -8.88), false)
 	await _take("36_kvartira_GG_vtoraya.png", Vector3(-37.56, 18.12, 6.13), Vector3(-37.01, 17.52, 8.88), false)
+	# 37. коридор 2-го этажа: тёплый свет из-под дверей квартир (полоска + пятно на полу)
+	await _take("37_koridor_svet_iz_dverey.png", Vector3(-33.2, 4.95, 0.35), Vector3(-35.5, 4.30, -0.95), false)
+	# 38. квартира 103: включённый телевизор у стены и выключатель у двери
+	await _take("38_kvartira_tv.png", Vector3(-31.0, 1.60, -7.7), Vector3(-28.85, 0.86, -5.62), false)
+	# 39. почтовые ящики в вестибюле: открытое письмо из ящика № 7
+	player.place_eye(Vector3(40.3, 1.62, 8.2), Vector3(40.3, 1.36, 9.42))
+	player.flashlight.visible = true
+	await _wait_frames(8)
+	for it in interactives:
+		if str(it["kind"]) == "mailbox" and int(it["num"]) == 7:
+			_open_mailbox(it)
+			break
+	await _wait_frames(10)
+	await _capture("39_pochta_yashchik.png")
+	_close_note()
 	get_tree().quit()
 
 
@@ -1009,4 +1489,34 @@ func _run_autotest() -> void:
 	player.fake_move = Vector2.ZERO
 	var p6b: Vector3 = player.global_position
 	print("TEST stairsB_east_floor2 end=", p6b, " feet_y=", snappedf(p6b.y - 0.9, 0.01), " floor=", player.is_on_floor())
+	# T7: атмосфера/интерактив: выключатель плафона, телевизор, счётчики фикстур
+	if fx_bulbs.size() > 0:
+		var lb: Dictionary = fx_bulbs[0]
+		var was_on: bool = lb["on"]
+		var l0: OmniLight3D = lb["light"]
+		var e_on: float = (l0.light_energy if l0 != null else -1.0)
+		_toggle_lamp(0)
+		var e_off: float = (l0.light_energy if l0 != null else -1.0)
+		_toggle_lamp(0)
+		print("TEST fixture_lamp on=", was_on, " energy_on=", snappedf(e_on, 0.01), " energy_off=", snappedf(e_off, 0.01), " restored=", lb["on"])
+	var n_tv_on := 0
+	for tv in fx_tvs:
+		if tv["on"]:
+			n_tv_on += 1
+	if fx_tvs.size() > 0:
+		var tv0: Dictionary = fx_tvs[0]
+		var b0: bool = tv0["on"]
+		_toggle_tv(0)
+		print("TEST fixture_tv ", b0, "->", tv0["on"], " emit=", snappedf(tv0["mat"].emission_energy_multiplier, 0.01), " playing=", (tv0["player"].playing if tv0["player"] != null else false))
+		_toggle_tv(0)
+	print("TEST fixtures lamps=", fx_bulbs.size(), " tvs=", fx_tvs.size(), " tv_on=", n_tv_on, " radios=", fx_radios.size(),
+		" glows=", fx_glows.size(), " door_sounds=", _door_sounds.size(), " interactives=", interactives.size(), " mailboxes=", _mailboxes_count())
 	get_tree().quit()
+
+
+func _mailboxes_count() -> int:
+	var c := 0
+	for it in interactives:
+		if str(it["kind"]) == "mailbox":
+			c += 1
+	return c

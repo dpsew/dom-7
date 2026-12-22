@@ -383,6 +383,8 @@ def plan_floor(n):
             apt["num"] = num
             for r in rooms:
                 r["doors"] = _room_doors(apt, r)
+            for ri_, r in enumerate(rooms):
+                r["ri"] = ri_
             plan.append(apt)
     return plan
 
@@ -482,7 +484,9 @@ class _AptBuilder:
         self.z0 = z0
         self.dry = dry
         self.b = {}
-        self.lamps = []      # (room kind, material, uc, vc) — потолочные лампы
+        self.lamps = []      # (room kind, material, uc, vc, room index) — потолочные лампы
+        self.tvs = []        # экраны телевизоров (интерактивные, рисуются в Godot)
+        self.radios = []     # шкалы радиоприёмников
 
     def box(self, mat, u0, u1, v0, v1, h0, h1):
         if self.dry:
@@ -647,7 +651,9 @@ def _tv(B, u0, v0, screen_on=True, w=0.62):
     B.box("wood_m", u0, u0 + w + 0.14, v0, v0 + 0.48, 0, 0.52)
     B.box("wood_d", u0 + 0.05, u0 + w + 0.09, v0 + 0.03, v0 + 0.45, 0.52, 0.56)
     B.box("appl_dark", u0 + 0.02, u0 + w + 0.12, v0 + 0.06, v0 + 0.42, 0.56, 0.98)
-    B.box("tv_screen" if screen_on else "glass", u0 + 0.10, u0 + w + 0.04, v0 + 0.42, v0 + 0.432, 0.62, 0.92)
+    # экран — отдельная интерактивная деталь (создаётся в Godot по fixtures); здесь только запись
+    B.tvs.append({"u": u0 + 0.10 + (w - 0.06) / 2.0, "v": v0 + 0.426, "h": 0.77,
+                  "w": w - 0.06, "ht": 0.30, "on": bool(screen_on)})
 
 
 def _fridge(B, u0, v0, mat="fridge", along="u", size=0.62):
@@ -727,8 +733,11 @@ def _ceiling_lamp(B, room, mat="lamp_w"):
     uc = (room["u0"] + room["u1"]) / 2.0
     vc = (room["v0"] + room["v1"]) / 2.0
     B.box("appl_dark", uc - 0.04, uc + 0.04, vc - 0.04, vc + 0.04, 2.62, 2.98)
-    B.box(mat, uc - 0.20, uc + 0.20, vc - 0.20, vc + 0.20, 2.52, 2.66)
-    B.lamps.append((room.get("kind", ""), mat, uc, vc))
+    # плафоны жилых комнат и прихожих рисует Godot (их можно включать/выключать по выключателю);
+    # в статичном меше — только патрон; для кухни/ванной/кладовой/коридора плафон остаётся здесь
+    if room.get("kind") not in ("living", "hall"):
+        B.box(mat, uc - 0.20, uc + 0.20, vc - 0.20, vc + 0.20, 2.52, 2.66)
+    B.lamps.append((room.get("kind", ""), mat, uc, vc, room.get("ri", -1)))
 
 
 def _rug_floor(B, u, v, w, d, mat="rug_red"):
@@ -1041,7 +1050,7 @@ def _furnish_living(B, ap, room, rng, arch, style, idx):
         tv_u = None
         if tv_sp:
             tv_u = tv_sp[-1][0] + 0.02
-            tv_on = rng.random() < 0.65
+            tv_on = rng.random() < 0.35
             _tv(B, tv_u, v0 + 0.025, tv_on)
             A["tv"] = (tv_u, tv_u + 0.76, v0 + 0.025, v0 + 0.505)
         # диван вдоль левой стены в дальней половине (не перекрывая дверь в стене W)
@@ -1339,12 +1348,16 @@ def _furnish_living(B, ap, room, rng, arch, style, idx):
         if rr:
             a, b, c, d2, hz, wall = rr[0]
             B.box("appl_dark", a, b, c, d2, hz, hz + 0.16)
+            # шкала радиоприёмника — светящаяся интерактивная деталь (рисуется в Godot)
             if wall == "E":
-                B.box("plastic_w", a - 0.008, a + 0.002, c + 0.04, d2 - 0.04, hz + 0.04, hz + 0.12)
+                B.radios.append({"u": a - 0.006, "v": (c + d2) / 2.0, "h": hz + 0.08, "axis": "x",
+                                 "w": min(0.13, d2 - c - 0.04), "ht": 0.085})
             elif wall == "W":
-                B.box("plastic_w", b - 0.002, b + 0.008, c + 0.04, d2 - 0.04, hz + 0.04, hz + 0.12)
+                B.radios.append({"u": b + 0.006, "v": (c + d2) / 2.0, "h": hz + 0.08, "axis": "x",
+                                 "w": min(0.13, d2 - c - 0.04), "ht": 0.085})
             else:
-                B.box("plastic_w", a + 0.04, b - 0.04, c - 0.008, c + 0.002, hz + 0.04, hz + 0.12)
+                B.radios.append({"u": (a + b) / 2.0, "v": c - 0.004, "h": hz + 0.08, "axis": "z",
+                                 "w": min(0.28, b - a - 0.08), "ht": 0.085})
         B.box("paper", u0 + 0.95, u0 + 1.45, v0 + 1.05, v0 + 1.33, 0.014, 0.026)
     elif arch == "odinokiy":
         sp = _spots(room, "S", 0.95, pad=0.12, prefer="start", margin=0.05)
@@ -1563,8 +1576,8 @@ def _furnish_bath(B, ap, room, rng, arch, style):
     A = {}
     if w >= 2.0:
         # T1/T2: широкая неглубокая, дверь в стене W
-        blen = 1.68
-        bx = u1 - 0.10 - blen
+        blen = min(1.68, w - 0.80)
+        bx = u1 - 0.06 - blen
         _bath(B, bx, v1 - 0.80, "u", length=blen)
         A["tub"] = (bx, bx + blen, v1 - 0.80, v1 - 0.06, 0.56)
         _toilet_v(B, u1 - 0.46, v0 + 0.08, +1)
@@ -1799,7 +1812,24 @@ def _door_leaf(B, entry):
     B.box("chrome", e0 + 0.045, e0 + 0.075, 0.78, 0.82, 1.00, 1.08)
 
 
-def _build_apartment(col, n, z0, ap, M, idx_floor, dry=False, lamps_out=None):
+def _switch_spot(room):
+    """Место для настенного выключателя у двери внутри комнаты: (u, v, сторона_стены) или None."""
+    u0, u1, v0, v1 = room["u0"], room["u1"], room["v0"], room["v1"]
+    d = room.get("doors", {})
+    for side in ("S", "N", "W", "E"):
+        for (a0, a1) in d.get(side, ()):
+            if side in ("S", "N"):
+                for u in (a0 - 0.20, a1 + 0.20):
+                    if u0 + 0.12 <= u <= u1 - 0.12:
+                        return (u, v0 if side == "S" else v1, side)
+            else:
+                for v in (a0 - 0.20, a1 + 0.20):
+                    if v0 + 0.12 <= v <= v1 - 0.12:
+                        return (u0 if side == "W" else u1, v, side)
+    return None
+
+
+def _build_apartment(col, n, z0, ap, M, idx_floor, dry=False, lamps_out=None, fixtures_out=None):
     rng = random.Random(n * 100003 + (ap["idx"] + 1) * 7919 + (0 if ap["side"] == "N" else 409))
     arch = _pick_archetype(n, rng, ap)
     wall_keys = {
@@ -1854,32 +1884,38 @@ def _build_apartment(col, n, z0, ap, M, idx_floor, dry=False, lamps_out=None):
     else:
         _door_leaf(B, ap["entry_local"])
     if lamps_out is not None:
-        for (lkind, lmat, luc, lvc) in B.lamps:
-            lamps_out.append({"kind": lkind, "mat": lmat, "u": luc, "v": lvc})
+        for (lkind, lmat, luc, lvc, lri) in B.lamps:
+            lamps_out.append({"kind": lkind, "mat": lmat, "u": luc, "v": lvc, "ri": lri})
+    if fixtures_out is not None:
+        fixtures_out["tvs"] = list(B.tvs)
+        fixtures_out["radios"] = list(B.radios)
+        sw = {}
+        for ri_, r_ in enumerate(ap["rooms"]):
+            if ap.get("is_gg") and r_["kind"] == "living" and r_["u0"] >= ap["w"] - 4.6:
+                continue
+            if r_["kind"] in ("living", "hall"):
+                sp = _switch_spot(r_)
+                if sp is not None:
+                    sw[ri_] = sp
+        fixtures_out["switches"] = sw
     name = "Кв_%d_%s_%02d" % (n, ap["side"], ap["idx"])
     obj = B.flush(col, name, M)
     return obj, arch
 
 
-def collect_room_lights(n, z0=None):
-    """Лампы в жилых комнатах этажа n (для OmniLight в Godot): [{pos:[x,y,z], mat, kind, arch, tpl, num}]."""
+def collect_apt_fixtures(n, z0=None):
+    """Данные для атмосферы и интерактива квартир этажа n (dry-run генератора):
+    [{ap, arch, lamps:[{kind,mat,u,v,ri}], tvs:[...], radios:[...], switches:{ri:(u,v,side)}}]."""
     hg = _hg()
     if z0 is None:
         z0 = (n - 1) * hg.H_STORY
     out = []
     for ap in plan_floor(n):
         lamps = []
-        _obj, arch = _build_apartment(None, n, z0, ap, None, 0, dry=True, lamps_out=lamps)
-        for lp in lamps:
-            if lp["mat"] not in ("lamp_w", "lamp_c"):
-                continue
-            x = ap["x0"] + lp["u"]
-            yg = 1.38 + lp["v"]
-            if ap["side"] == "S":
-                yg = -yg
-            # координаты Godot: (x, z_blender, -y_blender)
-            out.append({"kind": lp["kind"], "mat": lp["mat"], "arch": arch, "tpl": ap["tpl"],
-                        "num": ap["num"], "pos": [round(x, 3), round(z0 + 2.62, 3), round(-yg, 3)]})
+        fx = {}
+        _obj, arch = _build_apartment(None, n, z0, ap, None, 0, dry=True, lamps_out=lamps, fixtures_out=fx)
+        out.append({"ap": ap, "arch": arch, "lamps": lamps,
+                    "tvs": fx.get("tvs", []), "radios": fx.get("radios", []), "switches": fx.get("switches", {})})
     return out
 
 

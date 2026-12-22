@@ -10,6 +10,15 @@
   bang_1..2.wav          — дальние удары/хлопки
   glitch.wav             — цифровой глитч (Клава)
   blip.wav               — тихий тик диалога
+  --- атмосфера квартир и интерактив ---
+  tv_loop.wav            — бортмотание телевизора в комнате (петля 6 с)
+  door_tv.wav            — то же, приглушённо через дверь (петля 6 с)
+  radio_loop.wav         — лоу-фай радио в комнате (петля 8 с)
+  door_radio.wav         — радио за дверью, приглушённо (петля 8 с)
+  door_steps.wav         — muffled шаги за дверью (петля 6.6 с)
+  door_cry.wav           — детский плач за дверью (петля 6.8 с)
+  click.wav              — щелчок выключателя / кнопки
+  mail_clank.wav         — лязг открываемого почтового ящика
 Запуск: python gen_audio.py
 """
 import os
@@ -190,6 +199,202 @@ def make_blip():
     save_wav("blip.wav", sig, 0.5)
 
 
+# ================================================================== атмосфера квартир / интерактив
+def lowpass_cyclic(sig, fc, power=3.0):
+    n = len(sig)
+    F = np.fft.rfft(sig)
+    f = np.fft.rfftfreq(n, 1.0 / SR)
+    H = 1.0 / (1.0 + (f / max(fc, 1.0)) ** (2.0 * power))
+    return np.fft.irfft(F * H, n=n)
+
+
+def bandpass_cyclic(sig, f_lo, f_hi, power=4.0):
+    n = len(sig)
+    F = np.fft.rfft(sig)
+    f = np.fft.rfftfreq(n, 1.0 / SR)
+    fc = 0.5 * (f_lo + f_hi)
+    bw = 0.5 * (f_hi - f_lo) + 1e-9
+    H = np.exp(-((f - fc) / bw) ** power)
+    return np.fft.irfft(F * H, n=n)
+
+
+def edge_fade(sig, fade=0.05):
+    n = len(sig)
+    k = max(1, min(n // 2, int(fade * SR)))
+    w = np.ones(n)
+    ramp = np.linspace(0.0, 1.0, k) ** 1.4
+    w[:k] = ramp
+    w[-k:] = ramp[::-1]
+    return sig * w
+
+
+def mock_voice(n, seed, base, formants=((480.0, 240.0), (1250.0, 340.0)), rate=1.0):
+    """Макет «речи» для приглушённого телевизора: слоги-огибающая + интонированный тон + форманты."""
+    rng = np.random.default_rng(seed)
+    t = np.arange(n) / SR
+    env = np.zeros(n)
+    pos = 0
+    while pos < n:
+        if rng.random() < 0.22:
+            pos += int(rng.uniform(0.10, 0.34) * SR / rate)
+            continue
+        L = int(rng.uniform(0.09, 0.26) * SR / rate)
+        end = min(n, pos + L)
+        tt = np.arange(end - pos) / SR
+        e = np.sin(np.pi * tt / (L / SR)) ** 0.6
+        env[pos:end] = np.maximum(env[pos:end], e * rng.uniform(0.45, 1.0))
+        pos = end
+    f0 = base * (1.0 + 0.22 * np.sin(2 * np.pi * rng.uniform(0.35, 0.85) * t + rng.uniform(0, 6.28))
+                 + 0.10 * np.sin(2 * np.pi * 2.9 * t + rng.uniform(0, 6.28)))
+    ph = 2 * np.pi * np.cumsum(f0) / SR
+    src = np.sign(np.sin(ph)) * 0.35 + np.sin(ph) * 0.45 + 0.25 * np.sin(2 * ph + 0.4)
+    F = np.fft.rfft(src)
+    f = np.fft.rfftfreq(n, 1.0 / SR)
+    out = np.zeros(n)
+    for fc, bw in formants:
+        out += np.fft.irfft(F * np.exp(-((f - fc) / bw) ** 2), n=n)
+    cons = band_noise(n, seed + 7, 900, 3200) * 0.22 * (0.5 + 0.5 * np.sin(2 * np.pi * 3.1 * t + seed))
+    return (out + cons) * env
+
+
+def make_tv(name, dur, seed, lp=None, hiss=0.10, voices=4):
+    n = int(dur * SR)
+    sig = np.zeros(n)
+    bases = [118.0, 164.0, 232.0, 300.0, 148.0, 205.0][:voices]
+    for k, base in enumerate(bases):
+        v = mock_voice(n, seed + 11 * k, base, rate=1.0 + 0.12 * (k % 3))
+        v /= np.max(np.abs(v)) + 1e-9
+        amp = 0.55 if k == 0 else (0.40 if k == 1 else 0.28)
+        sig += amp * v
+    sig = sig + np.tanh(sig * 1.8) * 0.22
+    tt = np.arange(n) / SR
+    hiss_sig = band_noise(n, seed + 99, 900, 5200) * hiss * (0.75 + 0.25 * np.sin(2 * np.pi * 0.5 * tt + 1.0))
+    sig = sig * 0.85 + hiss_sig
+    if lp:
+        sig = lowpass_cyclic(sig, lp, power=3.0)
+    else:
+        sig = bandpass_cyclic(sig, 220.0, 4200.0)
+    sig = edge_fade(sig, 0.06)
+    save_wav(name, sig, 0.5)
+
+
+def make_radio(name, dur, seed, lp=None, hiss=0.035):
+    n = int(dur * SR)
+    t = np.arange(n) / SR
+    beat = 0.5
+    chords = [
+        ([220.0, 261.63, 329.63, 440.0], [110.0, 164.81]),
+        ([174.61, 220.0, 261.63, 349.23], [87.31, 130.81]),
+        ([261.63, 329.63, 392.0, 523.25], [130.81, 196.0]),
+        ([196.0, 246.94, 293.66, 392.0], [98.0, 146.83]),
+    ]
+    sig = np.zeros(n)
+    for b in range(4):
+        for hz in chords[b][1]:
+            i0 = int(b * 2.0 * SR)
+            L = int(2.0 * SR)
+            tt = np.arange(L) / SR
+            env = np.minimum(tt / 0.03, 1.0) * np.exp(-tt / 1.3)
+            seg = 0.24 * np.sin(2 * np.pi * hz * tt + 0.1) * env
+            end = min(n, i0 + L)
+            sig[i0:end] += seg[:end - i0]
+    notes = [0, 1, 2, 1, 3, 2, 1, 0, 0, 2, 1, 3, 2, 1, 2, 0]
+    for i in range(16):
+        b = i // 4
+        f = chords[b][0][notes[i] % 4]
+        if i in (7, 15):
+            f *= 0.5
+        i0 = int(i * beat * SR)
+        end = min(n, i0 + int(0.48 * SR))
+        L2 = end - i0
+        tt = np.arange(L2) / SR
+        vib = 1.0 + 0.004 * np.sin(2 * np.pi * 5.2 * tt + i)
+        ph = 2 * np.pi * f * np.cumsum(vib) / SR
+        tone = np.sin(ph) + 0.35 * np.sin(2 * ph) + 0.15 * np.sin(3 * ph)
+        env = np.minimum(tt / 0.015, 1.0) * np.exp(-tt / 0.36)
+        sig[i0:end] += 0.30 * tone * env
+    # «плавание» настройки и хорус
+    sig = sig * (0.9 + 0.10 * np.sin(2 * np.pi * 0.5 * t)) + 0.35 * np.roll(sig, 23)
+    sig += band_noise(n, seed + 5, 1600, 5200) * hiss
+    if lp:
+        sig = lowpass_cyclic(sig, lp, power=3.0)
+    else:
+        sig = bandpass_cyclic(sig, 180.0, 3000.0)
+    sig = np.tanh(sig * 1.3) * 0.8
+    sig = edge_fade(sig, 0.08)
+    save_wav(name, sig, 0.5)
+
+
+def make_door_steps(name="door_steps.wav", seed=6400):
+    n = int(6.6 * SR)
+    sig = np.zeros(n)
+    rng = np.random.default_rng(seed)
+    pat = [(0.30, 0.95, 60), (0.83, 0.80, 56), (1.36, 0.68, 62), (1.90, 0.55, 58),
+           (3.50, 0.55, 57), (4.08, 0.72, 61), (4.66, 0.88, 55), (5.25, 0.98, 59)]
+    for (st, amp, f0) in pat:
+        i0 = int(st * SR)
+        L = int(0.26 * SR)
+        tt = np.arange(L) / SR
+        f = f0 * (1.0 + 0.25 * np.exp(-tt / 0.02))
+        thump = np.sin(2 * np.pi * np.cumsum(f) / SR) * np.exp(-tt / 0.055)
+        body = band_noise(L, seed + int(st * 100), 40, 260) * np.exp(-tt / 0.05) * 0.9
+        step = (thump + body) * (1.0 - np.exp(-tt / 0.004))
+        sig[i0:i0 + L] += step * amp * rng.uniform(0.85, 1.0)
+    sig = lowpass_cyclic(sig, 320.0, power=3.0)
+    sig = edge_fade(sig, 0.08)
+    save_wav(name, sig, 0.5)
+
+
+def make_door_cry(name="door_cry.wav", seed=6500):
+    n = int(6.8 * SR)
+    sig = np.zeros(n)
+    rng = random.Random(seed)
+    tc = 0.35
+    while tc < 6.1:
+        L = rng.uniform(0.30, 0.52)
+        i0 = int(tc * SR)
+        Ln = min(n - i0, int(L * SR))
+        tt = np.arange(Ln) / SR
+        f0 = rng.uniform(370, 480) * (1.05 - 0.35 * tt / max(L, 1e-6)) * (1.0 + 0.05 * np.sin(2 * np.pi * 11.0 * tt + rng.uniform(0, 6)))
+        ph = 2 * np.pi * np.cumsum(f0) / SR
+        tone = np.sign(np.sin(ph)) * 0.36 + np.sin(ph) * 0.42 + 0.3 * np.sin(2 * ph + 0.6)
+        F = np.fft.rfft(tone)
+        f = np.fft.rfftfreq(Ln, 1.0 / SR)
+        H = np.exp(-((f - 900.0) / 380.0) ** 2) + 0.5 * np.exp(-((f - 1750.0) / 500.0) ** 2)
+        seg = np.fft.irfft(F * H, n=Ln)
+        env = np.minimum(tt / 0.04, 1.0) * np.clip((L - tt) / 0.14, 0, 1) ** 1.1
+        sig[i0:i0 + Ln] += seg * env * rng.uniform(0.55, 1.0)
+        # всхлип-вдох
+        L2 = int(rng.uniform(0.12, 0.20) * SR)
+        j0 = i0 + Ln + int(0.02 * SR)
+        if j0 + L2 < n:
+            tt2 = np.arange(L2) / SR
+            sig[j0:j0 + L2] += band_noise(L2, seed + int(tc * 100), 650, 2100) * np.sin(np.pi * tt2 / (L2 / SR)) ** 1.2 * 0.34
+        tc += L + rng.uniform(0.32, 0.72)
+    sig = lowpass_cyclic(sig, 780.0, power=3.0)
+    sig = edge_fade(sig, 0.10)
+    save_wav(name, sig, 0.45)
+
+
+def make_click():
+    n = int(0.09 * SR)
+    t = np.arange(n) / SR
+    sig = band_noise(n, 6601, 1800, 5200) * np.exp(-t / 0.0035) * 0.8
+    sig += np.sin(2 * np.pi * 190.0 * t) * np.exp(-t / 0.018) * 0.6
+    save_wav("click.wav", sig, 0.6)
+
+
+def make_mail_clank():
+    n = int(0.34 * SR)
+    t = np.arange(n) / SR
+    sig = np.zeros(n)
+    for f, a, d in ((1180.0, 0.5, 0.045), (1730.0, 0.35, 0.035), (2620.0, 0.22, 0.025)):
+        sig += a * np.sin(2 * np.pi * f * t) * np.exp(-t / d)
+    sig += band_noise(n, 6701, 1200, 5200) * np.exp(-t / 0.012) * 0.7
+    sig += band_noise(n, 6702, 300, 1200) * np.exp(-t / 0.060) * 0.5
+    save_wav("mail_clank.wav", sig, 0.55)
+
+
 if __name__ == "__main__":
     for i in range(1, 5):
         make_step(i, 100 + i * 17)
@@ -203,4 +408,12 @@ if __name__ == "__main__":
     make_bang(2, 317)
     make_glitch()
     make_blip()
+    make_tv("tv_loop.wav", 6.0, 6100, None, 0.10, 4)
+    make_tv("door_tv.wav", 6.0, 6200, 520.0, 0.05, 3)
+    make_radio("radio_loop.wav", 8.0, 6300, None, 0.035)
+    make_radio("door_radio.wav", 8.0, 6400, 430.0, 0.02)
+    make_door_steps()
+    make_door_cry()
+    make_click()
+    make_mail_clank()
     print("ALL AUDIO DONE ->", OUT)
