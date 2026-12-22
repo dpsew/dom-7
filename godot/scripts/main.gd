@@ -10,6 +10,12 @@ const AUDIO_DIR := "res://assets/audio/"
 const NOTE_TEX_DIR := "res://assets/textures/notes/"
 const KLAVA_TEX := "res://assets/textures/klava_portrait.png"
 const SPILL_TEX := "res://assets/textures/door_spill.png"
+const SAVE_PATH := "user://dom7_save.json"
+const SETTINGS_PATH := "user://dom7_settings.json"
+# Старт игры: комната ГГ (кв. 77, 6-й этаж) — за компьютером, взгляд на мониторы
+const START_EYE := Vector3(-33.30, 18.15, 7.32)
+const START_TARGET := Vector3(-33.44, 17.60, 9.06)
+const INTRO_TIME := 8.0
 
 # Цвета грехов по этажам (1..7): Гордыня, Зависть, Чревоугодие, Блуд, Гнев, Алчность, Уныние
 const SIN_COLORS := [
@@ -120,6 +126,19 @@ var toast_label: Label
 var _toast_text := ""
 var _toast_t := 0.0
 
+# --- пауза / сохранения / настройки / интро ---
+var _world_env: Environment
+var pause_root: Control
+var pause_open := false
+var btn_load: Button
+var lbl_sens: Label
+var lbl_bright: Label
+var btn_filter: Button
+var intro_label: Label
+var _intro_t := 0.0
+var _sens := 1.0               # множитель чувствительности мыши (0.3..3.0)
+var _bright := 1.0             # множитель яркости (0.6..1.6)
+
 
 func _ready() -> void:
 	var args := OS.get_cmdline_user_args()
@@ -131,12 +150,15 @@ func _ready() -> void:
 	_build_ui()
 	_build_audio()
 	_build_fixtures()
+	_load_settings()
 	if "--screenshot" in args:
 		_auto = true
 		_run_screenshot_tour()
 	elif "--autotest" in args:
 		_auto = true
 		_run_autotest()
+	else:
+		_start_intro()
 
 
 # ============================================================================ МИР
@@ -276,6 +298,7 @@ func _setup_environment() -> void:
 	env.adjustment_contrast = 1.08
 	env.adjustment_saturation = 1.06
 	we.environment = env
+	_world_env = env
 	add_child(we)
 
 
@@ -347,8 +370,10 @@ func _build_player() -> void:
 	player.set_script(load("res://scripts/player.gd"))
 	add_child(player)
 	player.game = self
-	player.place_eye(Vector3(8.0, 1.72, 28.0), Vector3(-1.5, 9.5, 0.0))
 	player.stepped.connect(_on_step)
+	# старт — в комнате ГГ за компьютером (фонарик выключен)
+	player.place_eye(START_EYE, START_TARGET)
+	player.flashlight.visible = false
 
 
 # ============================================================================ ЗАПИСКИ
@@ -442,11 +467,14 @@ func _build_overlay() -> void:
 	layer.add_child(cross)
 
 	title_label = _label(layer, "ДОМ 7  •  прототип", Vector2(10, 6), Vector2(300, 16), 11, Color(0.86, 0.82, 0.74, 0.5))
-	hint_label = _label(layer, "WASD — идти  •  Shift — бежать  •  F — фонарик  •  E — взаимодействие  •  V — фильтр  •  Esc — курсор",
+	hint_label = _label(layer, "WASD — идти  •  Shift — бежать  •  F — фонарик  •  E — взаимодействие  •  V — фильтр  •  Esc — пауза",
 		Vector2(10, 460), Vector2(834, 16), 11, Color(0.86, 0.84, 0.78, 0.72))
 	prompt_label = _label(layer, "", Vector2(127, 430), Vector2(600, 20), 14, Color(1.0, 0.88, 0.60, 0.96), HORIZONTAL_ALIGNMENT_CENTER)
 	prompt_label.visible = false
 	toast_label = _label(layer, "", Vector2(77, 402), Vector2(700, 20), 13, Color(0.92, 0.86, 0.72, 0.0), HORIZONTAL_ALIGNMENT_CENTER)
+	intro_label = _label(layer, "ДЕНЬ 47  •  02:13\nЕЩЁ ОДНА КАТКА — И ВСЁ.", Vector2(77, 344), Vector2(700, 44), 15, Color(0.95, 0.89, 0.77, 1.0), HORIZONTAL_ALIGNMENT_CENTER)
+	intro_label.modulate = Color(1.0, 1.0, 1.0, 0.0)
+	intro_label.visible = false
 	title_label.visible = true
 	hint_label.visible = true
 
@@ -521,6 +549,7 @@ func _build_ui() -> void:
 	dialog_text = _label(dialog_root, "", Vector2(186, 346), Vector2(646, 92), 16, Color(0.94, 0.93, 0.88, 0.98))
 	dialog_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_label(dialog_root, "E / Пробел — далее", Vector2(650, 452), Vector2(190, 16), 11, Color(0.82, 0.78, 0.70, 0.75), HORIZONTAL_ALIGNMENT_RIGHT)
+	_build_pause_ui()
 
 
 # ============================================================================ ЗВУК
@@ -826,17 +855,31 @@ func _try_interact() -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo:
 		var key := (event as InputEventKey).keycode
+		if key == KEY_ESCAPE:
+			if _ui_mode == "note":
+				_close_note()
+			elif _ui_mode == "dialog":
+				_close_dialogue()
+			elif _ui_mode == "pause":
+				_close_pause()
+			elif not _auto:
+				_open_pause()
+			get_viewport().set_input_as_handled()
+			return
 		if _ui_mode == "note":
-			if key == KEY_E or key == KEY_ESCAPE or key == KEY_SPACE:
+			if key == KEY_E or key == KEY_SPACE:
 				_close_note()
 			get_viewport().set_input_as_handled()
 		elif _ui_mode == "dialog":
 			if key == KEY_E or key == KEY_SPACE or key == KEY_ENTER:
 				_dialog_advance()
 			get_viewport().set_input_as_handled()
+		elif _ui_mode == "pause":
+			pass
 		else:
 			if key == KEY_V:
 				post_rect.visible = not post_rect.visible
+				_save_settings()
 			elif key == KEY_E:
 				_try_interact()
 
@@ -904,6 +947,12 @@ func _process(delta: float) -> void:
 		if toast_label != null:
 			toast_label.text = _toast_text if _toast_t > 0.0 else ""
 			toast_label.add_theme_color_override("font_color", Color(0.92, 0.86, 0.72, clampf(_toast_t, 0.0, 1.0)))
+	# вступительный текст (День 47…)
+	if _intro_t > 0.0 and intro_label != null:
+		_intro_t = maxf(0.0, _intro_t - delta)
+		var ia: float = clampf((INTRO_TIME - _intro_t) / 1.0, 0.0, 1.0) * clampf(_intro_t / 1.6, 0.0, 1.0)
+		intro_label.modulate = Color(1.0, 1.0, 1.0, ia)
+		intro_label.visible = _intro_t > 0.0
 	# Клава: лёгкое парение и «глитч» спрайта
 	if klava_sprite != null:
 		var bob := sin(_t * 1.6) * 0.025
@@ -1021,7 +1070,7 @@ func _build_fixtures() -> void:
 				lnode = _room_lights[lidx]
 		var e_light: float = 1.75 if grp == 0 else (1.15 if lcold else 1.35)
 		var bi := fx_bulbs.size()
-		fx_bulbs.append({"mat": bmat, "on": lon2, "cold": lcold, "e_on": e_on, "e_light": e_light,
+		fx_bulbs.append({"mat": bmat, "on": lon2, "init": lon2, "cold": lcold, "e_on": e_on, "e_light": e_light,
 			"light": lnode, "grp": grp, "apt": apt})
 		var sw := MeshInstance3D.new()
 		sw.mesh = sw_mesh
@@ -1056,7 +1105,7 @@ func _build_fixtures() -> void:
 			if ton:
 				taud.set_meta("want", true)
 				taud.play()
-		fx_tvs.append({"mat": tmat, "on": ton, "base": tmat_base, "phase": float(ti) * 1.7, "player": taud, "pos": tpos})
+		fx_tvs.append({"mat": tmat, "on": ton, "init": ton, "base": tmat_base, "phase": float(ti) * 1.7, "player": taud, "pos": tpos})
 		interactives.append({"kind": "tv", "pos": tpos, "r": 0.34, "maxd": 2.6, "idx": ti, "name": "Телевизор"})
 	# --- радиоприёмники ---
 	for rf in jd.get("radios", []):
@@ -1082,7 +1131,7 @@ func _build_fixtures() -> void:
 		if raud != null and ron2:
 			raud.set_meta("want", true)
 			raud.play()
-		fx_radios.append({"mat": rmat, "on": ron2, "player": raud, "pos": rpos})
+		fx_radios.append({"mat": rmat, "on": ron2, "init": ron2, "player": raud, "pos": rpos})
 		interactives.append({"kind": "radio", "pos": rpos, "r": 0.20, "maxd": 2.4, "idx": ri, "name": "Радио"})
 	# --- свет из щелей под дверями, мини-подсветка у порога, звуки за дверями ---
 	_build_door_atmo(jd)
@@ -1224,9 +1273,12 @@ func _build_mailboxes(jd: Dictionary) -> void:
 
 
 func _toggle_lamp(idx: int) -> void:
+	_set_lamp(idx, not bool(fx_bulbs[idx]["on"]), true)
+
+
+func _set_lamp(idx: int, on: bool, sfx: bool) -> void:
 	var lb: Dictionary = fx_bulbs[idx]
-	lb["on"] = not bool(lb["on"])
-	var on: bool = lb["on"]
+	lb["on"] = on
 	var m: StandardMaterial3D = lb["mat"]
 	m.emission_energy_multiplier = float(lb["e_on"]) if on else 0.0
 	if on:
@@ -1243,14 +1295,19 @@ func _toggle_lamp(idx: int) -> void:
 			if not on:
 				g["dark"] = false
 			_apply_glow(g)
-	_play_sfx("click", -6.0, randf_range(0.92, 1.08))
+	if sfx:
+		_play_sfx("click", -6.0, randf_range(0.92, 1.08))
 
 
 func _toggle_tv(idx: int) -> void:
+	_set_tv(idx, not bool(fx_tvs[idx]["on"]), true)
+
+
+func _set_tv(idx: int, on: bool, sfx: bool) -> void:
 	var tv: Dictionary = fx_tvs[idx]
-	tv["on"] = not bool(tv["on"])
+	tv["on"] = on
 	var m: StandardMaterial3D = tv["mat"]
-	if tv["on"]:
+	if on:
 		m.emission_energy_multiplier = float(tv["base"])
 		m.albedo_color = Color(0.10, 0.12, 0.16)
 		if tv["player"] != null:
@@ -1262,14 +1319,19 @@ func _toggle_tv(idx: int) -> void:
 		if tv["player"] != null:
 			tv["player"].set_meta("want", false)
 			tv["player"].stop()
-	_play_sfx("click", -6.0, randf_range(0.90, 1.05))
+	if sfx:
+		_play_sfx("click", -6.0, randf_range(0.90, 1.05))
 
 
 func _toggle_radio(idx: int) -> void:
+	_set_radio(idx, not bool(fx_radios[idx]["on"]), true)
+
+
+func _set_radio(idx: int, on: bool, sfx: bool) -> void:
 	var rd: Dictionary = fx_radios[idx]
-	rd["on"] = not bool(rd["on"])
+	rd["on"] = on
 	var m: StandardMaterial3D = rd["mat"]
-	if rd["on"]:
+	if on:
 		m.emission_energy_multiplier = 1.7
 		m.albedo_color = Color(0.30, 0.24, 0.15)
 		if rd["player"] != null:
@@ -1281,7 +1343,330 @@ func _toggle_radio(idx: int) -> void:
 		if rd["player"] != null:
 			rd["player"].set_meta("want", false)
 			rd["player"].stop()
-	_play_sfx("click", -6.0, randf_range(0.88, 1.02))
+	if sfx:
+		_play_sfx("click", -6.0, randf_range(0.88, 1.02))
+
+
+# ============================================================================ ПАУЗА / СОХРАНЕНИЯ / НАСТРОЙКИ
+func _mk_sb(bg: Color, border: Color, pad_x: float = 10.0, pad_y: float = 5.0) -> StyleBoxFlat:
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = bg
+	sb.border_color = border
+	sb.set_border_width_all(1)
+	sb.content_margin_left = pad_x
+	sb.content_margin_right = pad_x
+	sb.content_margin_top = pad_y
+	sb.content_margin_bottom = pad_y
+	return sb
+
+
+func _menu_button(text: String, cb: Callable, w: float = 260.0) -> Button:
+	var b := Button.new()
+	b.text = text
+	b.custom_minimum_size = Vector2(w, 28)
+	b.focus_mode = Control.FOCUS_NONE
+	b.add_theme_font_size_override("font_size", 13)
+	b.add_theme_color_override("font_color", Color(0.90, 0.86, 0.74))
+	b.add_theme_color_override("font_hover_color", Color(1.0, 0.90, 0.62))
+	b.add_theme_color_override("font_pressed_color", Color(1.0, 0.95, 0.75))
+	b.add_theme_color_override("font_disabled_color", Color(0.40, 0.38, 0.34))
+	b.add_theme_stylebox_override("normal", _mk_sb(Color(0.050, 0.055, 0.072, 0.94), Color(0.42, 0.36, 0.22, 0.9)))
+	b.add_theme_stylebox_override("hover", _mk_sb(Color(0.12, 0.105, 0.08, 0.98), Color(0.95, 0.76, 0.38, 1.0)))
+	b.add_theme_stylebox_override("pressed", _mk_sb(Color(0.20, 0.16, 0.08, 1.0), Color(1.0, 0.86, 0.5, 1.0)))
+	b.add_theme_stylebox_override("disabled", _mk_sb(Color(0.032, 0.034, 0.042, 0.9), Color(0.16, 0.15, 0.13, 0.9)))
+	b.pressed.connect(cb)
+	return b
+
+
+func _build_pause_ui() -> void:
+	var pl := CanvasLayer.new()
+	pl.layer = 15
+	add_child(pl)
+	pause_root = Control.new()
+	pause_root.anchor_right = 1.0
+	pause_root.anchor_bottom = 1.0
+	pause_root.mouse_filter = Control.MOUSE_FILTER_STOP
+	pause_root.visible = false
+	pl.add_child(pause_root)
+	var dim := ColorRect.new()
+	dim.anchor_right = 1.0
+	dim.anchor_bottom = 1.0
+	dim.color = Color(0.012, 0.014, 0.024, 0.86)
+	pause_root.add_child(dim)
+	_label(pause_root, "ДОМ 7", Vector2(0, 38), Vector2(854, 40), 30, Color(0.95, 0.84, 0.58, 0.98), HORIZONTAL_ALIGNMENT_CENTER)
+	_label(pause_root, "П А У З А", Vector2(0, 84), Vector2(854, 18), 12, Color(0.70, 0.66, 0.56, 0.85), HORIZONTAL_ALIGNMENT_CENTER)
+	var vb := VBoxContainer.new()
+	vb.position = Vector2(297, 118)
+	vb.size = Vector2(260, 320)
+	vb.add_theme_constant_override("separation", 6)
+	pause_root.add_child(vb)
+	vb.add_child(_menu_button("Продолжить", _on_resume_pressed))
+	vb.add_child(_menu_button("Сохранить игру", _on_save_pressed))
+	btn_load = _menu_button("Загрузить игру", _on_load_pressed)
+	vb.add_child(btn_load)
+	vb.add_child(_menu_button("Новая игра", _on_newgame_pressed))
+	vb.add_child(_menu_button("Выход из игры", _on_quit_pressed))
+	var sp := ColorRect.new()
+	sp.color = Color(0.42, 0.36, 0.22, 0.5)
+	sp.custom_minimum_size = Vector2(260, 1)
+	vb.add_child(sp)
+	var hdr := _label(vb, "НАСТРОЙКИ", Vector2(0, 0), Vector2(260, 16), 11, Color(0.72, 0.66, 0.52, 0.9), HORIZONTAL_ALIGNMENT_CENTER)
+	hdr.custom_minimum_size = Vector2(260, 16)
+	# чувствительность мыши
+	var row1 := HBoxContainer.new()
+	row1.add_theme_constant_override("separation", 6)
+	vb.add_child(row1)
+	var l1 := _label(row1, "Мышь", Vector2(0, 0), Vector2(100, 26), 13, Color(0.86, 0.82, 0.72, 0.95))
+	l1.custom_minimum_size = Vector2(100, 26)
+	l1.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	row1.add_child(_menu_button("−", _on_sens_minus, 40.0))
+	lbl_sens = _label(row1, "100%", Vector2(0, 0), Vector2(48, 26), 13, Color(0.95, 0.9, 0.78, 0.95), HORIZONTAL_ALIGNMENT_CENTER)
+	lbl_sens.custom_minimum_size = Vector2(48, 26)
+	lbl_sens.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	row1.add_child(_menu_button("+", _on_sens_plus, 40.0))
+	# яркость
+	var row2 := HBoxContainer.new()
+	row2.add_theme_constant_override("separation", 6)
+	vb.add_child(row2)
+	var l2 := _label(row2, "Яркость", Vector2(0, 0), Vector2(100, 26), 13, Color(0.86, 0.82, 0.72, 0.95))
+	l2.custom_minimum_size = Vector2(100, 26)
+	l2.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	row2.add_child(_menu_button("−", _on_bright_minus, 40.0))
+	lbl_bright = _label(row2, "100%", Vector2(0, 0), Vector2(48, 26), 13, Color(0.95, 0.9, 0.78, 0.95), HORIZONTAL_ALIGNMENT_CENTER)
+	lbl_bright.custom_minimum_size = Vector2(48, 26)
+	lbl_bright.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	row2.add_child(_menu_button("+", _on_bright_plus, 40.0))
+	btn_filter = _menu_button("PS2-фильтр: вкл", _on_filter_pressed)
+	vb.add_child(btn_filter)
+	_label(pause_root, "Esc — вернуться в игру  •  ЛКМ — выбор пункта", Vector2(0, 452), Vector2(854, 16), 11, Color(0.78, 0.74, 0.64, 0.65), HORIZONTAL_ALIGNMENT_CENTER)
+
+
+func _open_pause(force := false) -> void:
+	if pause_open or (_auto and not force):
+		return
+	pause_open = true
+	ui_open = true
+	_ui_mode = "pause"
+	pause_root.visible = true
+	prompt_label.visible = false
+	if btn_load != null:
+		btn_load.disabled = not FileAccess.file_exists(SAVE_PATH)
+	_refresh_settings_ui()
+	_set_hud_visible(false)
+	Input.set_mouse_mode(Input.MOUSE_MODE_VISIBLE)
+	_play_sfx("click", -12.0, 0.9)
+
+
+func _close_pause() -> void:
+	if not pause_open:
+		return
+	pause_open = false
+	pause_root.visible = false
+	ui_open = false
+	_ui_mode = ""
+	_set_hud_visible(true)
+	_save_settings()
+	if not _auto:
+		Input.set_mouse_mode(Input.MOUSE_MODE_CAPTURED)
+
+
+func _on_resume_pressed() -> void:
+	_close_pause()
+
+
+func _on_save_pressed() -> void:
+	if _save_game():
+		_show_toast("Игра сохранена")
+	else:
+		_show_toast("Не удалось сохранить")
+	if btn_load != null:
+		btn_load.disabled = false
+
+
+func _on_load_pressed() -> void:
+	if _load_game():
+		_close_pause()
+		_show_toast("Игра загружена")
+	else:
+		_show_toast("Сохранение не найдено или повреждено")
+
+
+func _on_newgame_pressed() -> void:
+	_close_pause()
+	_new_game()
+
+
+func _on_quit_pressed() -> void:
+	get_tree().quit()
+
+
+func _on_sens_minus() -> void:
+	_sens = clampf(snappedf(_sens - 0.1, 0.1), 0.3, 3.0)
+	_apply_settings()
+
+
+func _on_sens_plus() -> void:
+	_sens = clampf(snappedf(_sens + 0.1, 0.1), 0.3, 3.0)
+	_apply_settings()
+
+
+func _on_bright_minus() -> void:
+	_bright = clampf(snappedf(_bright - 0.1, 0.1), 0.6, 1.6)
+	_apply_settings()
+
+
+func _on_bright_plus() -> void:
+	_bright = clampf(snappedf(_bright + 0.1, 0.1), 0.6, 1.6)
+	_apply_settings()
+
+
+func _on_filter_pressed() -> void:
+	if post_rect != null:
+		post_rect.visible = not post_rect.visible
+	_apply_settings()
+
+
+func _refresh_settings_ui() -> void:
+	if lbl_sens != null:
+		lbl_sens.text = "%d%%" % int(round(_sens * 100.0))
+	if lbl_bright != null:
+		lbl_bright.text = "%d%%" % int(round(_bright * 100.0))
+	if btn_filter != null:
+		btn_filter.text = "PS2-фильтр: " + ("вкл" if (post_rect == null or post_rect.visible) else "выкл")
+
+
+func _apply_settings() -> void:
+	if player != null:
+		player.mouse_sens = player.MOUSE_SENS * _sens
+	if _world_env != null:
+		_world_env.tonemap_exposure = 1.05 * _bright
+	_refresh_settings_ui()
+	_save_settings()
+
+
+func _save_settings() -> void:
+	var f := FileAccess.open(SETTINGS_PATH, FileAccess.WRITE)
+	if f == null:
+		return
+	f.store_string(JSON.stringify({"sens": _sens, "bright": _bright, "filter": (post_rect == null or post_rect.visible)}))
+	f.close()
+
+
+func _load_settings() -> void:
+	if FileAccess.file_exists(SETTINGS_PATH):
+		var f := FileAccess.open(SETTINGS_PATH, FileAccess.READ)
+		if f != null:
+			var d = JSON.parse_string(f.get_as_text())
+			f.close()
+			if typeof(d) == TYPE_DICTIONARY:
+				_sens = clampf(float(d.get("sens", 1.0)), 0.3, 3.0)
+				_bright = clampf(float(d.get("bright", 1.0)), 0.6, 1.6)
+				if d.has("filter") and post_rect != null:
+					post_rect.visible = bool(d["filter"])
+	if player != null:
+		player.mouse_sens = player.MOUSE_SENS * _sens
+	if _world_env != null:
+		_world_env.tonemap_exposure = 1.05 * _bright
+	_refresh_settings_ui()
+
+
+func _save_game() -> bool:
+	var st := {
+		"v": 1,
+		"pos": [player.global_position.x, player.global_position.y, player.global_position.z],
+		"yaw": player.yaw,
+		"pitch": player.pitch,
+		"flash": player.flashlight.visible,
+		"notes": [],
+		"bulbs": [],
+		"tvs": [],
+		"radios": [],
+		"klava": _klava_triggered,
+	}
+	for nt in notes:
+		st["notes"].append(bool(nt["read"]))
+	for lb in fx_bulbs:
+		st["bulbs"].append(bool(lb["on"]))
+	for tv in fx_tvs:
+		st["tvs"].append(bool(tv["on"]))
+	for rd in fx_radios:
+		st["radios"].append(bool(rd["on"]))
+	var f := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
+	if f == null:
+		return false
+	f.store_string(JSON.stringify(st))
+	f.close()
+	return true
+
+
+func _load_game() -> bool:
+	if not FileAccess.file_exists(SAVE_PATH):
+		return false
+	var f := FileAccess.open(SAVE_PATH, FileAccess.READ)
+	if f == null:
+		return false
+	var st = JSON.parse_string(f.get_as_text())
+	f.close()
+	if typeof(st) != TYPE_DICTIONARY:
+		return false
+	var pos = st.get("pos", null)
+	if typeof(pos) == TYPE_ARRAY and pos.size() == 3:
+		player.global_position = Vector3(float(pos[0]), float(pos[1]), float(pos[2]))
+	player.velocity = Vector3.ZERO
+	player.yaw = float(st.get("yaw", 0.0))
+	player.pitch = float(st.get("pitch", 0.0))
+	player.rotation.y = player.yaw
+	if player.camera != null:
+		player.camera.rotation.x = player.pitch
+	player.flashlight.visible = bool(st.get("flash", false))
+	var na = st.get("notes", [])
+	if typeof(na) == TYPE_ARRAY:
+		for i in range(min(notes.size(), na.size())):
+			notes[i]["read"] = bool(na[i])
+	var ba = st.get("bulbs", [])
+	if typeof(ba) == TYPE_ARRAY:
+		for i in range(min(fx_bulbs.size(), ba.size())):
+			_set_lamp(i, bool(ba[i]), false)
+	var ta = st.get("tvs", [])
+	if typeof(ta) == TYPE_ARRAY:
+		for i in range(min(fx_tvs.size(), ta.size())):
+			_set_tv(i, bool(ta[i]), false)
+	var ra = st.get("radios", [])
+	if typeof(ra) == TYPE_ARRAY:
+		for i in range(min(fx_radios.size(), ra.size())):
+			_set_radio(i, bool(ra[i]), false)
+	_klava_triggered = bool(st.get("klava", false))
+	_intro_t = 0.0
+	if intro_label != null:
+		intro_label.visible = false
+	return true
+
+
+func _new_game() -> void:
+	for i in range(fx_bulbs.size()):
+		_set_lamp(i, bool(fx_bulbs[i]["init"]), false)
+	for i in range(fx_tvs.size()):
+		_set_tv(i, bool(fx_tvs[i]["init"]), false)
+	for i in range(fx_radios.size()):
+		_set_radio(i, bool(fx_radios[i]["init"]), false)
+	for nt in notes:
+		nt["read"] = false
+	_klava_triggered = false
+	player.place_eye(START_EYE, START_TARGET)
+	player.flashlight.visible = false
+	_intro_t = 0.0
+	if FileAccess.file_exists(SAVE_PATH):
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(SAVE_PATH))
+	_start_intro()
+	_show_toast("Новая игра")
+
+
+func _start_intro() -> void:
+	if intro_label == null:
+		return
+	_intro_t = INTRO_TIME
+	intro_label.visible = true
+	intro_label.modulate = Color(1.0, 1.0, 1.0, 0.0)
 
 
 # ============================================================================ СЛУЖЕБНОЕ: СКРИНШОТЫ И АВТОТЕСТ
@@ -1310,6 +1695,9 @@ func _run_screenshot_tour() -> void:
 	player.set_physics_process(false)
 	_auto = true
 	await _wait_frames(40)
+	# 0. старт игры: комната ГГ (кв. 77, 6-й этаж) — за компьютером
+	await _wait_frames(6)
+	await _capture("00_start_pk.png")
 	# 1. двор, вид на дом (новый большой корпус 90×20)
 	await _take("01_dvor.png", Vector3(10.0, 2.0, 31.0), Vector3(-2.0, 10.5, 0.0), false)
 	# 2. подъезд снаружи (восточный)
@@ -1416,6 +1804,11 @@ func _run_screenshot_tour() -> void:
 	await _wait_frames(10)
 	await _capture("39_pochta_yashchik.png")
 	_close_note()
+	# 40. меню паузы (Esc): продолжить / сохранить / загрузить / новая игра / настройки
+	_open_pause(true)
+	await _wait_frames(6)
+	await _capture("40_menu_pauzy.png")
+	_close_pause()
 	get_tree().quit()
 
 
@@ -1429,6 +1822,15 @@ func _wait_secs(sec: float) -> void:
 func _run_autotest() -> void:
 	_auto = true
 	await _wait_secs(0.5)
+	# T0: старт — в комнате ГГ за ПК (6-й этаж, кв. 77); можно отойти от стола
+	var ps: Vector3 = player.global_position
+	player.fake_move = Vector2(0, 1)
+	await _wait_secs(0.45)
+	player.fake_move = Vector2.ZERO
+	await _wait_secs(0.15)
+	var pm: Vector3 = player.global_position
+	print("TEST start_gg_pc pos=", ps, " feet_y=", snappedf(ps.y - 0.9, 0.01), " moved=", snappedf((pm - ps).length(), 0.01),
+		" dz=", snappedf(pm.z - ps.z, 0.01), " on_floor=", player.is_on_floor())
 	# T1: вход через восточный подъезд (крыльцо, ступени, проём)
 	player.place_eye(Vector3(41.94, 1.19, 14.3), Vector3(41.94, 1.0, 10.3))
 	await _wait_secs(0.4)
@@ -1511,6 +1913,24 @@ func _run_autotest() -> void:
 		_toggle_tv(0)
 	print("TEST fixtures lamps=", fx_bulbs.size(), " tvs=", fx_tvs.size(), " tv_on=", n_tv_on, " radios=", fx_radios.size(),
 		" glows=", fx_glows.size(), " door_sounds=", _door_sounds.size(), " interactives=", interactives.size(), " mailboxes=", _mailboxes_count())
+	# T8: сохранение/загрузка состояния (свет, позиция) через user://dom7_save.json
+	if fx_bulbs.size() > 1:
+		var bi2 := 1
+		var saved_on: bool = bool(fx_bulbs[bi2]["on"])
+		var test_pos := Vector3(-37.5, 17.4, 4.9)
+		_set_lamp(bi2, not saved_on, false)
+		player.global_position = test_pos
+		player.yaw = 0.5
+		player.pitch = -0.1
+		var ok_save: bool = _save_game()
+		_set_lamp(bi2, saved_on, false)
+		player.global_position = Vector3(0.0, 0.9, 0.0)
+		var ok_load: bool = _load_game()
+		var restored: bool = ok_load and (bool(fx_bulbs[bi2]["on"]) == (not saved_on)) and player.global_position.distance_to(test_pos) < 0.01
+		print("TEST save_load saved=", ok_save, " loaded=", ok_load, " restored=", restored)
+		_set_lamp(bi2, saved_on, false)
+		if FileAccess.file_exists(SAVE_PATH):
+			DirAccess.remove_absolute(ProjectSettings.globalize_path(SAVE_PATH))
 	get_tree().quit()
 
 

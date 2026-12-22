@@ -1,5 +1,5 @@
 extends CharacterBody3D
-# Игрок от первого лица: WASD + мышь, Shift — бег, F — фонарик, Esc — отпустить/захватить курсор.
+# Игрок от первого лица: WASD + мышь, Shift — бег, F — фонарик (Esc/пауза — в main.gd).
 # Умеет подниматься по ступеням (шаг до 0.34 м) и сообщает о шагах сигналом stepped.
 
 signal stepped(run: bool)
@@ -16,6 +16,7 @@ const PITCH_LIMIT := 1.35
 
 var yaw := 0.0
 var pitch := 0.0
+var mouse_sens := MOUSE_SENS    # настраиваемая чувствительность (множитель из меню паузы)
 var camera: Camera3D
 var flashlight: SpotLight3D
 var _bob_t := 0.0
@@ -86,19 +87,14 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if event is InputEventMouseMotion and Input.get_mouse_mode() == Input.MOUSE_MODE_CAPTURED:
 		var mm := event as InputEventMouseMotion
-		yaw -= mm.relative.x * MOUSE_SENS
-		pitch -= mm.relative.y * MOUSE_SENS
+		yaw -= mm.relative.x * mouse_sens
+		pitch -= mm.relative.y * mouse_sens
 		pitch = clamp(pitch, -PITCH_LIMIT, PITCH_LIMIT)
 		rotation.y = yaw
 		camera.rotation.x = pitch
 	elif event is InputEventKey and event.pressed and not event.echo:
 		var key := (event as InputEventKey).keycode
-		if key == KEY_ESCAPE:
-			if Input.get_mouse_mode() == Input.MOUSE_MODE_CAPTURED:
-				Input.set_mouse_mode(Input.MOUSE_MODE_VISIBLE)
-			else:
-				Input.set_mouse_mode(Input.MOUSE_MODE_CAPTURED)
-		elif key == KEY_F:
+		if key == KEY_F:
 			flashlight.visible = not flashlight.visible
 	elif event is InputEventMouseButton and event.pressed:
 		if (event as InputEventMouseButton).button_index == MOUSE_BUTTON_LEFT and Input.get_mouse_mode() != Input.MOUSE_MODE_CAPTURED:
