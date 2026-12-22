@@ -28,6 +28,7 @@ from mathutils import Vector, Quaternion
 
 # ============================ ПАРАМЕТРЫ ============================
 FLOORS = 7
+GG_FLOOR = 6                     # комната ГГ (Серёги) — южная квартира №0 на 6-м этаже (Алчность)
 H_CLEAR = 3.00
 H_SLAB = 0.30
 H_STORY = H_CLEAR + H_SLAB      # 3.30 м
