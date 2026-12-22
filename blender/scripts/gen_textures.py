@@ -524,6 +524,157 @@ def tex_asphalt_yard():
     save(img, "tex_asphalt_yard.png")
 
 
+
+def _tile_tex(name, fn):
+    fn()
+    save_placeholder = None
+
+
+def tex_wallpaper_soviet():
+    """Обои «советские»: вертикальные полосы бежево-зелёные с мелким ромбом."""
+    S = 512
+    img = Image.new("RGB", (S, S), (150, 148, 112))
+    d = ImageDraw.Draw(img)
+    for x in range(0, S, 32):
+        d.rectangle([x, 0, x + 13, S], fill=(134, 138, 104))
+        d.line([(x + 20, 0), (x + 20, S)], fill=(108, 112, 82), width=1)
+        for y in range(16, S, 32):
+            cx = x + 22
+            pts = [(cx, y - 9), (cx + 6, y), (cx, y + 9), (cx - 6, y)]
+            d.polygon(pts, fill=(170, 160, 114))
+            d.point((cx, y), fill=(96, 92, 68))
+    arr = np.array(img, float)
+    arr *= (0.82 + 0.30 * fbm(1301)[..., None])
+    t = np.clip((fbm(1303, scales=(150, 56, 22, 8)) - 0.56) * 2.6, 0, 1)[..., None] * 0.42
+    arr = arr * (1 - t) + np.array([80, 74, 58], float) * t
+    mold = _blob_mask(0.91, 1307, 26, 22, 4.0)
+    arr = arr * (1 - 0.6 * mold[..., None]) + np.array([42, 46, 38], float) * (0.6 * mold[..., None])
+    g = tnoise(1.5, 1.5, 1311) - 0.5
+    arr += 10 * g[..., None]
+    save(arr, "tex_wallpaper_soviet.png")
+
+
+def tex_wallpaper_blue():
+    """Обои голубовато-серые с белёсыми цветочками (провинция 80-90-х)."""
+    S = 512
+    img = Image.new("RGB", (S, S), (112, 130, 140))
+    d = ImageDraw.Draw(img)
+    for gy in range(4):
+        for gx in range(4):
+            cx = gx * 128 + 64 + (64 if gy % 2 else 0)
+            cy = gy * 128 + 64
+            for ox in (-S, 0, S):
+                x = cx + ox
+                for ang in range(0, 360, 60):
+                    a = math.radians(ang)
+                    px = x + math.cos(a) * 22
+                    py = cy + math.sin(a) * 22
+                    d.ellipse([px - 9, py - 6, px + 9, py + 6], fill=(160, 176, 182))
+                d.ellipse([x - 13, cy - 22, x + 13, cy + 4], fill=(186, 198, 200))
+                d.ellipse([x - 8, cy - 5, x + 8, cy + 16], fill=(146, 166, 176))
+                d.ellipse([x - 5, cy - 5, x + 5, cy + 5], fill=(196, 190, 140))
+    arr = np.array(img, float)
+    arr *= (0.82 + 0.30 * fbm(1321)[..., None])
+    t = np.clip((fbm(1323, scales=(150, 60, 24, 9)) - 0.56) * 2.6, 0, 1)[..., None] * 0.40
+    arr = arr * (1 - t) + np.array([58, 64, 66], float) * t
+    mold = _blob_mask(0.915, 1327, 26, 22, 4.0)
+    arr = arr * (1 - 0.55 * mold[..., None]) + np.array([36, 42, 40], float) * (0.55 * mold[..., None])
+    g = tnoise(1.5, 1.5, 1331) - 0.5
+    arr += 10 * g[..., None]
+    save(arr, "tex_wallpaper_blue.png")
+
+
+def tex_wallpaper_red():
+    """Обои бордовые с золотистым дамаском — «блуд»/«мещанство»."""
+    S = 512
+    img = Image.new("RGB", (S, S), (92, 34, 38))
+    d = ImageDraw.Draw(img)
+    for gy in range(4):
+        for gx in range(4):
+            cx = gx * 128 + 64 + (64 if gy % 2 else 0)
+            cy = gy * 128 + 64
+            for ox in (-S, 0, S):
+                x = cx + ox
+                d.polygon([(x, cy - 46), (x + 26, cy), (x, cy + 46), (x - 26, cy)], outline=(152, 114, 62), width=3)
+                d.polygon([(x, cy - 28), (x + 15, cy), (x, cy + 28), (x - 15, cy)], fill=(126, 54, 46))
+                d.ellipse([x - 6, cy - 6, x + 6, cy + 6], fill=(176, 136, 76))
+    arr = np.array(img, float)
+    arr *= (0.82 + 0.30 * fbm(1341)[..., None])
+    t = np.clip((fbm(1343, scales=(150, 60, 24, 9)) - 0.58) * 2.6, 0, 1)[..., None] * 0.36
+    arr = arr * (1 - t) + np.array([48, 32, 30], float) * t
+    g = tnoise(1.5, 1.5, 1351) - 0.5
+    arr += 9 * g[..., None]
+    save(arr, "tex_wallpaper_red.png")
+
+
+def tex_wallpaper_yellow():
+    """Обои жёлто-охристые в мелкий ромбик (провинция)."""
+    S = 512
+    img = Image.new("RGB", (S, S), (162, 138, 86))
+    d = ImageDraw.Draw(img)
+    for x in range(0, S, 16):
+        d.line([(x, 0), (x, S)], fill=(142, 120, 76), width=1)
+    for y in range(0, S, 64):
+        for x in range(0, S, 64):
+            ox = x + (32 if (y // 64) % 2 else 0)
+            d.polygon([(ox, y + 18), (ox + 11, y + 32), (ox, y + 46), (ox - 11, y + 32)], fill=(116, 88, 54))
+            d.polygon([(ox, y + 25), (ox + 6, y + 32), (ox, y + 39), (ox - 6, y + 32)], fill=(184, 158, 100))
+    arr = np.array(img, float)
+    arr *= (0.80 + 0.32 * fbm(1361)[..., None])
+    t = np.clip((fbm(1363, scales=(150, 60, 24, 9)) - 0.54) * 2.8, 0, 1)[..., None] * 0.50
+    arr = arr * (1 - t) + np.array([84, 66, 42], float) * t
+    g = tnoise(1.5, 1.5, 1371) - 0.5
+    arr += 10 * g[..., None]
+    save(arr, "tex_wallpaper_yellow.png")
+
+
+def tex_linoleum():
+    """Советский линолеум: коричнево-жёлтая мраморная крошка."""
+    base = np.array([96, 76, 50], float)
+    img = np.zeros((H, W, 3)) + base
+    n1 = fbm(1381, scales=(90, 34, 13, 5))
+    n2 = fbm(1385, scales=(60, 22, 9, 4))
+    img = img * (0.70 + 0.50 * n1[..., None])
+    m = (tnoise(6, 6, 1391) > 0.64)
+    img[m] = img[m] * 0.55 + np.array([150, 120, 72], float) * 0.45
+    m2 = (tnoise(9, 9, 1393) < 0.30)
+    img[m2] = img[m2] * 0.6 + np.array([60, 44, 30], float) * 0.4
+    t = np.clip((tnoise(120, 90, 1397) - 0.58) * 2.6, 0, 1)[..., None] * 0.35
+    img = img * (1 - t) + np.array([44, 34, 24], float) * t
+    g = tnoise(1.4, 1.4, 1401) - 0.5
+    img += 10 * g[..., None]
+    save(img, "tex_linoleum.png")
+
+
+def tex_tile():
+    """Кафель советской ванной: бело-голубая плитка 8×8 с швами, подтёками и плесенью в швах."""
+    S = 512
+    n = 8
+    sz = S // n
+    img = Image.new("RGB", (S, S), (120, 126, 126))
+    d = ImageDraw.Draw(img)
+    rnd = random.Random(41)
+    for r in range(n):
+        for c in range(n):
+            x0, y0 = c * sz, r * sz
+            v = rnd.uniform(0.86, 1.06)
+            if (r + c) % 4 == 0:
+                col = (int(150 * v), int(170 * v), int(176 * v))
+            else:
+                col = (int(186 * v), int(188 * v), int(176 * v))
+            d.rectangle([x0 + 2, y0 + 2, x0 + sz - 3, y0 + sz - 3], fill=col)
+            d.line([(x0 + 3, y0 + 3), (x0 + sz - 4, y0 + 3)], fill=(int(col[0] * 1.12), int(col[1] * 1.12), int(col[2] * 1.12)), width=2)
+    arr = np.array(img, float)
+    arr *= (0.82 + 0.28 * fbm(1411)[..., None])
+    st = tnoise(6, 90, 1413)
+    ms = np.clip((st - 0.60) * 3.0, 0, 1) * 0.42
+    arr = arr * (1 - ms[..., None]) + np.array([96, 84, 58], float) * ms[..., None]
+    mold = np.clip((tnoise(22, 22, 1417) - 0.64) * 3.4, 0, 1) * 0.45
+    arr = arr * (1 - mold[..., None]) + np.array([44, 58, 46], float) * mold[..., None]
+    g = tnoise(1.5, 1.5, 1421) - 0.5
+    arr += 10 * g[..., None]
+    save(arr, "tex_tile.png")
+
 if __name__ == "__main__":
     tex_plaster_ochre()
     tex_rust_base()
@@ -536,6 +687,12 @@ if __name__ == "__main__":
     tex_concrete()
     tex_wood_dark()
     tex_plaid()
+    tex_wallpaper_soviet()
+    tex_wallpaper_blue()
+    tex_wallpaper_red()
+    tex_wallpaper_yellow()
+    tex_linoleum()
+    tex_tile()
     tex_panelka()
     tex_asphalt_yard()
     print("ALL TEXTURES DONE ->", OUT)

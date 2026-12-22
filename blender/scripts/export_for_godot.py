@@ -66,13 +66,13 @@ def remove_faces_in_aabbs(obj_name, aabbs):
     print("  убрано граней: %d из %s" % (len(to_del), obj_name))
 
 
-print("[1/4] Открываем дверь комнаты ГГ (6-й этаж) и входные двери подъездов...")
-# дверь квартиры ГГ — южный ряд, комната 0, 6-й этаж (z = 5 * H_STORY = 16.5)
-_dz = (6 - 1) * 3.3
-remove_faces_in_aabbs("Э6_Двери", [(-20.97, -19.95, -1.17, -1.01, _dz, _dz + 2.26)])
+print("[1/4] Открываем входные двери подъездов (двери квартир открыты в самой геометрии)...")
 entr_abbs = []
-for c in (-26.94, 26.94):
-    entr_abbs.append((c - 0.95, c + 0.95, -6.19, -6.02, 0.0, 2.37))
+# центры подъездов: STAIR_X центры при L_EXT=90, W_EXT=20 (ступицы у торцов)
+import math as _m
+_C = 44.49 - 5.1 / 2.0
+for c in (-_C, _C):
+    entr_abbs.append((c - 0.95, c + 0.95, -10.1, -9.7, 0.0, 2.4))
 remove_faces_in_aabbs("Э1_Двери_подъездов", entr_abbs)
 
 # --- 3. Материалы и UV ---
@@ -242,3 +242,41 @@ except TypeError as e:
     print("  fallback export args:", e)
     bpy.ops.export_scene.gltf(filepath=OUT, export_format='GLB', use_selection=True, export_apply=True)
 print("EXPORT_DONE size_MB=%.2f" % (os.path.getsize(OUT) / 1048576.0))
+
+
+# --- 5. Данные для света квартир в Godot: точка лампы в прихожей/коридоре каждой квартиры ---
+try:
+    import json as _json
+    import sys as _sys
+    _sys.path.insert(0, _HERE)
+    import apartments as _apart
+    lights = []
+    for _n in range(1, 8):
+        _z0 = (_n - 1) * 3.3
+        for _apt in _apart.plan_floor(_n):
+            _rm = None
+            for _r in _apt["rooms"]:
+                if _r["kind"] == "corridor":
+                    _rm = _r
+                    break
+            if _rm is None:
+                for _r in _apt["rooms"]:
+                    if _r["kind"] == "hall":
+                        _rm = _r
+                        break
+            if _rm is None:
+                continue
+            _u = (_rm["u0"] + _rm["u1"]) / 2.0
+            _v = (_rm["v0"] + _rm["v1"]) / 2.0
+            _x = _apt["x0"] + _u
+            _yg = 1.38 + _v
+            if _apt["side"] == "S":
+                _yg = -_yg
+            # координаты Godot: (x, z_blender, -y_blender)
+            lights.append([round(_x, 3), round(_z0 + 2.35, 3), round(-_yg, 3)])
+    _out = os.path.join(_GAME, "godot", "scripts", "apartment_lights.json")
+    with open(_out, "w", encoding="utf-8") as _f:
+        _json.dump({"lights": lights}, _f)
+    print("APARTMENT_LIGHTS", len(lights), "->", _out)
+except Exception as _e:
+    print("APARTMENT_LIGHTS error:", _e)

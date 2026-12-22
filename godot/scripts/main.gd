@@ -38,17 +38,17 @@ const MAT_TINTS := {
 }
 const NOTES_DATA := [
 	{"tex": "note_01.png", "name": "ОБЪЯВЛЕНИЕ", "pos": Vector3(28.55, 1.52, 5.756), "rot": Vector3(0, 180, 0), "flat": false},
-	{"tex": "note_02.png", "name": "ЗАПИСКА • 1 ЭТАЖ", "pos": Vector3(-21.10, 1.50, -0.893), "rot": Vector3(0, 0, 0), "flat": false},
-	{"tex": "note_03.png", "name": "ЗАПИСКА НА СТОЛЕ", "pos": Vector3(-21.52, 17.306, 5.13), "rot": Vector3(-90, 0, 0), "flat": true},
-	{"tex": "note_04.png", "name": "ЗАПИСКА • 2 ЭТАЖ", "pos": Vector3(-20.60, 4.80, -0.893), "rot": Vector3(0, 0, 0), "flat": false},
-	{"tex": "note_05.png", "name": "ЗАПИСКА • 3 ЭТАЖ", "pos": Vector3(-20.60, 8.10, -0.893), "rot": Vector3(0, 0, 0), "flat": false},
-	{"tex": "note_06.png", "name": "ЗАПИСКА • 4 ЭТАЖ", "pos": Vector3(-20.60, 11.40, -0.893), "rot": Vector3(0, 0, 0), "flat": false},
-	{"tex": "note_07.png", "name": "ЗАПИСКА • 5 ЭТАЖ", "pos": Vector3(-20.60, 14.70, -0.893), "rot": Vector3(0, 0, 0), "flat": false},
-	{"tex": "note_08.png", "name": "ЗАПИСКА • 6 ЭТАЖ", "pos": Vector3(-20.60, 18.00, -0.893), "rot": Vector3(0, 0, 0), "flat": false},
-	{"tex": "note_09.png", "name": "ЗАПИСКА • 7 ЭТАЖ", "pos": Vector3(-20.60, 21.30, -0.893), "rot": Vector3(0, 0, 0), "flat": false},
+	{"tex": "note_02.png", "name": "ЗАПИСКА • 1 ЭТАЖ", "pos": Vector3(-21.42, 1.50, -0.993), "rot": Vector3(0, 0, 0), "flat": false},
+	{"tex": "note_03.png", "name": "ЗАПИСКА НА СТОЛЕ", "pos": Vector3(-32.497, 17.306, 8.83), "rot": Vector3(-90, 0, 0), "flat": true},
+	{"tex": "note_04.png", "name": "ЗАПИСКА • 2 ЭТАЖ", "pos": Vector3(-21.42, 4.80, -0.993), "rot": Vector3(0, 0, 0), "flat": false},
+	{"tex": "note_05.png", "name": "ЗАПИСКА • 3 ЭТАЖ", "pos": Vector3(-21.42, 8.10, -0.993), "rot": Vector3(0, 0, 0), "flat": false},
+	{"tex": "note_06.png", "name": "ЗАПИСКА • 4 ЭТАЖ", "pos": Vector3(-21.42, 11.40, -0.993), "rot": Vector3(0, 0, 0), "flat": false},
+	{"tex": "note_07.png", "name": "ЗАПИСКА • 5 ЭТАЖ", "pos": Vector3(-21.42, 14.70, -0.993), "rot": Vector3(0, 0, 0), "flat": false},
+	{"tex": "note_08.png", "name": "ЗАПИСКА • 6 ЭТАЖ", "pos": Vector3(-21.42, 18.00, -0.993), "rot": Vector3(0, 0, 0), "flat": false},
+	{"tex": "note_09.png", "name": "ЗАПИСКА • 7 ЭТАЖ", "pos": Vector3(-21.42, 21.30, -0.993), "rot": Vector3(0, 0, 0), "flat": false},
 	# листок «НЕ РАБОТАЕТ» на створке двери лифта (восточный и западный вестибюли)
-	{"tex": "note_10_lift.png", "name": "ЛИФТ НЕ РАБОТАЕТ", "pos": Vector3(24.440, 1.53, 3.33), "rot": Vector3(0, 90, 0), "flat": false},
-	{"tex": "note_10_lift.png", "name": "ЛИФТ НЕ РАБОТАЕТ", "pos": Vector3(-24.440, 1.53, 3.33), "rot": Vector3(0, -90, 0), "flat": false},
+	{"tex": "note_10_lift.png", "name": "ЛИФТ НЕ РАБОТАЕТ", "pos": Vector3(39.440, 1.53, 3.33), "rot": Vector3(0, 90, 0), "flat": false},
+	{"tex": "note_10_lift.png", "name": "ЛИФТ НЕ РАБОТАЕТ", "pos": Vector3(-39.440, 1.53, 3.33), "rot": Vector3(0, -90, 0), "flat": false},
 ]
 
 const KLAVA_DIALOGUE := [
@@ -93,7 +93,7 @@ var _dlg_active := false
 
 # --- Клава ---
 var klava_sprite: Sprite3D
-var _klava_pos := Vector3(-18.3, 1.04, 0.22)
+var _klava_pos := Vector3(-33.0, 1.04, 0.22)
 var _klava_triggered := false
 
 # --- Звук ---
@@ -205,17 +205,17 @@ func _add_stair_ramps() -> void:
 	# Полоса марша A: z=+0.715, марша B: z=-0.715.
 	for f in range(6):
 		var yb := float(f) * 3.3
-		_add_ramp(Vector3(-29.49 + 4.0736, yb, 0.715), Vector3(-29.49 + 1.30, yb + 1.695, 0.715), 1.30, 0.12)
-		_add_ramp(Vector3(-29.49 + 0.9564, yb + 1.65, -0.715), Vector3(-29.49 + 3.73, yb + 3.345, -0.715), 1.30, 0.12)
-		_add_ramp(Vector3(29.49 - 4.0736, yb, 0.715), Vector3(29.49 - 1.30, yb + 1.695, 0.715), 1.30, 0.12)
-		_add_ramp(Vector3(29.49 - 0.9564, yb + 1.65, -0.715), Vector3(29.49 - 3.73, yb + 3.345, -0.715), 1.30, 0.12)
+		_add_ramp(Vector3(-44.49 + 4.0736, yb, 0.715), Vector3(-44.49 + 1.30, yb + 1.695, 0.715), 1.30, 0.12)
+		_add_ramp(Vector3(-44.49 + 0.9564, yb + 1.65, -0.715), Vector3(-44.49 + 3.73, yb + 3.345, -0.715), 1.30, 0.12)
+		_add_ramp(Vector3(44.49 - 4.0736, yb, 0.715), Vector3(44.49 - 1.30, yb + 1.695, 0.715), 1.30, 0.12)
+		_add_ramp(Vector3(44.49 - 0.9564, yb + 1.65, -0.715), Vector3(44.49 - 3.73, yb + 3.345, -0.715), 1.30, 0.12)
 
 
 func _add_mid_landings() -> void:
 	# Невидимые коллизии промежуточных площадок (верх на yb+1.65) в обоих торцах.
 	for f in range(6):
 		var yb := float(f) * 3.3
-		for cx in [-29.49 + 0.65, 29.49 - 0.65]:
+		for cx in [-44.49 + 0.65, 44.49 - 0.65]:
 			var body := StaticBody3D.new()
 			var cs := CollisionShape3D.new()
 			var box := BoxShape3D.new()
@@ -278,12 +278,12 @@ func _setup_lights() -> void:
 	moon.look_at(moon.position + Vector3(-0.47, -0.47, -0.67), Vector3.UP)
 
 	# Уличные фонари (Blender: x, y, z=4.88 -> Godot: x, 4.88, -(y-1.23))
-	for p in [Vector3(-1.0, 4.88, 12.53), Vector3(26.5, 4.88, 12.53), Vector3(-24.6, 4.88, 12.83), Vector3(44.8, 4.88, 22.03)]:
+	for p in [Vector3(-1.0, 4.88, 14.43), Vector3(26.5, 4.88, 14.43), Vector3(-24.6, 4.88, 14.63), Vector3(45.0, 4.88, 21.23)]:
 		_add_omni(p, Color(0.58, 0.72, 1.0), 8.5, 28.0, true, 1.15)
 
 	# Лампы над подъездами (мягче, чтобы не засвечивать стену с номером этажа)
-	for x in [-26.94, 26.94]:
-		_add_omni(Vector3(x, 2.46, 6.62), Color(1.0, 0.58, 0.28), 2.2, 6.8, false, 1.3)
+	for x in [-41.94, 41.94]:
+		_add_omni(Vector3(x, 2.46, 10.32), Color(1.0, 0.58, 0.28), 2.2, 7.2, false, 1.3)
 
 	# Магазин «ШЕСТЁРОЧКА»: тёпло-белый свет у входа и засветка вывески
 	_add_omni(Vector3(53.6, 2.15, 15.0), Color(1.0, 0.86, 0.64), 6.0, 17.0, false, 1.25)
@@ -291,18 +291,27 @@ func _setup_lights() -> void:
 	_add_omni(Vector3(55.2, 2.6, 19.6), Color(0.55, 0.85, 0.60), 1.4, 9.0, false, 1.4)   # отсвет от южной витрины
 
 	# Свет в комнате ГГ на 6-м этаже (+16.5 м; Blender: x, y, z -> Godot: x, z+16.5, -y)
-	_add_omni(Vector3(-22.75, 17.65, 4.92), Color(0.35, 0.58, 1.0), 1.95, 7.0, false, 1.45)  # монитор
-	_add_omni(Vector3(-21.92, 17.52, 5.38), Color(0.25, 0.85, 0.50), 0.85, 4.6, false, 1.4)  # чат на втором экране
-	_add_omni(Vector3(-22.40, 18.30, 5.30), Color(0.30, 0.42, 0.75), 0.55, 5.5, false, 1.3)  # щели в окнах
-	_add_omni(Vector3(-20.45, 16.62, 1.45), Color(1.0, 0.55, 0.26), 0.5, 2.8, false, 1.4)    # щель под дверью
-	_add_omni(Vector3(-22.20, 18.40, 3.40), Color(0.30, 0.42, 0.70), 0.5, 7.5, false, 1.3)    # отсвет
+	_add_omni(Vector3(-33.727, 17.65, 8.62), Color(0.35, 0.58, 1.0), 1.95, 7.0, false, 1.45)  # монитор
+	_add_omni(Vector3(-32.897, 17.52, 9.08), Color(0.25, 0.85, 0.50), 0.85, 4.6, false, 1.4)  # чат на втором экране
+	_add_omni(Vector3(-33.377, 18.30, 9.00), Color(0.30, 0.42, 0.75), 0.55, 5.5, false, 1.3)  # щели в окнах
+	_add_omni(Vector3(-31.427, 16.62, 5.15), Color(1.0, 0.55, 0.26), 0.5, 2.8, false, 1.4)    # щель под дверью
+	_add_omni(Vector3(-33.177, 18.40, 7.10), Color(0.30, 0.42, 0.70), 0.5, 7.5, false, 1.3)    # отсвет
 
+	# Тёплый свет в квартирах (лампы в прихожих/внутренних коридорах): данные из apartment_lights.json
+	var light_path := "res://scripts/apartment_lights.json"
+	if FileAccess.file_exists(light_path):
+		var fj := FileAccess.open(light_path, FileAccess.READ)
+		if fj != null:
+			var jd = JSON.parse_string(fj.get_as_text())
+			if typeof(jd) == TYPE_DICTIONARY and jd.has("lights"):
+				for lp in jd["lights"]:
+					_add_omni(Vector3(float(lp[0]), float(lp[1]), float(lp[2])), Color(1.0, 0.76, 0.50), 1.75, 9.5, false, 1.2)
 	# Тусклый красный отсвет кабин лифтов 7-го этажа (точка прибытия)
-	for lx in [-24.95, 24.95]:
+	for lx in [-39.95, 39.95]:
 		_add_omni(Vector3(lx, 21.05, 3.50), Color(1.0, 0.16, 0.10), 1.35, 6.5, false, 1.4)
 
 	# Лампы в коридорах всех этажей (цвет с примесью греха этажа), с мерцанием
-	var xs := [-15.0, -3.0, 9.0, 21.0]
+	var xs := [-27.0, -9.0, 9.0, 27.0]
 	for f in range(7):
 		var ybase := float(f) * 3.3 + 2.74
 		var col: Color = Color(1.0, 0.78, 0.52).lerp(SIN_COLORS[f], 0.45)
@@ -320,7 +329,7 @@ func _build_player() -> void:
 	player.set_script(load("res://scripts/player.gd"))
 	add_child(player)
 	player.game = self
-	player.place_eye(Vector3(6.5, 1.72, 24.5), Vector3(-1.5, 7.5, 0.0))
+	player.place_eye(Vector3(8.0, 1.72, 28.0), Vector3(-1.5, 9.5, 0.0))
 	player.stepped.connect(_on_step)
 
 
@@ -787,7 +796,7 @@ func _process(delta: float) -> void:
 	# Клава окликает при первом входе в коридор 1-го этажа
 	if not _klava_triggered and not _auto and not ui_open and klava_sprite != null:
 		var gp: Vector3 = player.global_position
-		if gp.y > 0.1 and gp.y < 2.2 and abs(gp.z) < 0.85 and gp.x > -24.0 and gp.x < 24.0:
+		if gp.y > 0.1 and gp.y < 2.2 and abs(gp.z) < 0.95 and gp.x > -39.0 and gp.x < 39.0:
 			if Vector2(gp.x - _klava_pos.x, gp.z - _klava_pos.z).length() < 10.0:
 				_klava_triggered = true
 				_start_dialogue(KLAVA_DIALOGUE)
@@ -819,24 +828,24 @@ func _run_screenshot_tour() -> void:
 	player.set_physics_process(false)
 	_auto = true
 	await _wait_frames(40)
-	# 1. двор, вид на дом
-	await _take("01_dvor.png", Vector3(8.0, 1.85, 27.0), Vector3(-1.0, 9.5, 0.0), false)
-	# 2. подъезд снаружи
-	await _take("02_podezd.png", Vector3(24.2, 1.78, 12.4), Vector3(26.94, 2.2, 6.3), false)
+	# 1. двор, вид на дом (новый большой корпус 90×20)
+	await _take("01_dvor.png", Vector3(10.0, 2.0, 31.0), Vector3(-2.0, 10.5, 0.0), false)
+	# 2. подъезд снаружи (восточный)
+	await _take("02_podezd.png", Vector3(39.2, 1.78, 16.2), Vector3(41.94, 2.2, 10.0), false)
 	# 3. фасад у восточного подъезда: граффити «ЦОЙ ЖИВ»
-	await _take("03_fasade_graffiti.png", Vector3(27.1, 1.72, 11.2), Vector3(28.55, 1.55, 6.3), false)
+	await _take("03_fasade_graffiti.png", Vector3(42.1, 1.72, 14.6), Vector3(43.55, 1.55, 10.0), false)
 	# 4. вестибюль: лифт без таблички сверху, граффити рядом, электрощиток
-	await _take("04_vestibul_lift.png", Vector3(26.6, 1.62, 2.1), Vector3(24.44, 1.42, 3.75), true)
-	# 5. листок «НЕ РАБОТАЕТ» на двери лифта (крупно, фонарик приглушён, чтобы бумага не засветилась)
+	await _take("04_vestibul_lift.png", Vector3(41.6, 1.62, 2.1), Vector3(39.44, 1.42, 3.75), true)
+	# 5. листок «НЕ РАБОТАЕТ» на двери лифта (крупно, фонарик приглушён)
 	player.flashlight.light_energy = 3.0
-	await _take("05_lift_paper.png", Vector3(26.02, 1.58, 2.92), Vector3(24.44, 1.50, 3.36), true)
+	await _take("05_lift_paper.png", Vector3(41.02, 1.58, 2.92), Vector3(39.44, 1.50, 3.36), true)
 	player.flashlight.light_energy = 7.5
-	# 6. вестибюль: почтовые ящики
-	await _take("06_vestibul_mail.png", Vector3(25.15, 1.62, 3.70), Vector3(25.15, 1.34, 5.79), true)
-	# 7. коридор 1-го этажа (с фонариком): Клава, записка, граффити «ЦОЙ ЖИВ», бутылка
-	await _take("07_koridor1.png", Vector3(-22.9, 1.62, 0.0), Vector3(10.0, 1.52, 0.0), true)
+	# 6. вестибюль: почтовые ящики на южной стене
+	await _take("06_vestibul_mail.png", Vector3(40.3, 1.62, 7.2), Vector3(40.3, 1.34, 9.49), true)
+	# 7. коридор 1-го этажа (с фонариком): Клава, записка, граффити, бутылка
+	await _take("07_koridor1.png", Vector3(-37.8, 1.62, 0.0), Vector3(10.0, 1.52, 0.0), true)
 	# 8. Клава в коридоре + диалог
-	player.place_eye(Vector3(-14.6, 1.62, 0.10), Vector3(-18.3, 1.10, 0.22))
+	player.place_eye(Vector3(-29.8, 1.62, 0.10), Vector3(-33.0, 1.10, 0.22))
 	player.flashlight.visible = true
 	await _wait_frames(6)
 	_start_dialogue(KLAVA_DIALOGUE)
@@ -849,62 +858,67 @@ func _run_screenshot_tour() -> void:
 	await _wait_frames(8)
 	await _capture("09_zapiska.png")
 	_close_note()
-	# 10. пожарный щит в коридоре 1-го этажа
-	await _take("10_pozharnyy_shchit.png", Vector3(11.05, 1.62, 0.20), Vector3(12.82, 1.50, -0.83), true)
-	# 11. граффити «ВЫХОДА НЕТ» на стене коридора 1-го этажа
-	await _take("11_graffiti_koridor.png", Vector3(-21.25, 1.62, -0.62), Vector3(-22.72, 1.90, 0.89), true)
+	# 10. пожарный щит в коридоре 1-го этажа (свободный пролёт северной стены)
+	await _take("10_pozharnyy_shchit.png", Vector3(11.5, 1.62, 0.10), Vector3(14.82, 1.50, -0.93), true)
+	# 11. граффити «ВЫХОДА НЕТ» на южной стене коридора 1-го этажа
+	await _take("11_graffiti_koridor.png", Vector3(24.2, 1.62, -0.05), Vector3(27.18, 1.90, 0.993), true)
 	# 12. порог комнаты ГГ (6-й этаж)
-	await _take("12_dver_gg.png", Vector3(-20.45, 18.12, 0.55), Vector3(-20.45, 17.95, 1.6), false)
+	await _take("12_dver_gg.png", Vector3(-31.427, 18.12, 4.25), Vector3(-31.427, 17.95, 5.30), false)
 	# 13. комната ГГ — вид от двери
-	await _take("13_komnata.png", Vector3(-20.38, 18.12, 1.72), Vector3(-22.58, 17.54, 4.30), false)
+	await _take("13_komnata.png", Vector3(-31.357, 18.12, 5.42), Vector3(-33.557, 17.54, 8.00), false)
 	# 14. комната ГГ — угол (шкаф, полка, кровать)
-	await _take("14_komnata_ugol.png", Vector3(-23.48, 18.12, 4.42), Vector3(-21.45, 17.62, 2.45), false)
+	await _take("14_komnata_ugol.png", Vector3(-34.457, 18.12, 8.12), Vector3(-32.427, 17.62, 6.15), false)
 	# 15. коридор 4-го этажа (с фонариком, видна записка на стене)
-	await _take("15_koridor4.png", Vector3(-22.9, 11.52, 0.0), Vector3(10.0, 11.42, 0.0), true)
+	await _take("15_koridor4.png", Vector3(-35.5, 11.52, 0.0), Vector3(10.0, 11.42, 0.0), true)
 	# 16. лестница, западная клетка 1-го этажа
-	await _take("16_lestnica.png", Vector3(-24.9, 1.62, 0.3), Vector3(-28.2, 1.3, 0.0), true)
+	await _take("16_lestnica.png", Vector3(-39.9, 1.62, 0.3), Vector3(-43.2, 1.3, 0.0), true)
 	# 17. лестничная клетка 2-го этажа: номер этажа на стене, перила, хлам на площадке
 	player.flashlight.light_energy = 3.2
-	await _take("17_lestnica_2etazh.png", Vector3(-27.50, 4.92, -2.10), Vector3(-24.42, 5.42, -1.95), true)
+	await _take("17_lestnica_2etazh.png", Vector3(-42.50, 4.92, -2.10), Vector3(-39.42, 5.42, -1.95), true)
 	# 18. коридор 2-го этажа: табличка с номером квартиры у двери (крупно)
-	await _take("18_koridor2_nomera.png", Vector3(-19.10, 4.88, -0.18), Vector3(-18.47, 4.84, -0.90), true)
-	# 19. мусоропровод в лестничной клетке 2-го этажа (ствол, люк, надпись, пятно)
+	await _take("18_koridor2_nomera.png", Vector3(-20.45, 4.88, -0.25), Vector3(-20.97, 4.86, -0.99), true)
+	# 19. мусоропровод в лестничной клетке 2-го этажа
 	player.flashlight.light_energy = 4.5
-	await _take("19_musoroprovod.png", Vector3(-26.15, 4.92, 3.25), Vector3(-29.35, 4.60, 4.65), true)
+	await _take("19_musoroprovod.png", Vector3(-41.15, 4.92, 3.25), Vector3(-44.35, 4.60, 4.65), true)
 	# 20. радиатор и бутылки на подоконнике торцевого окна (лестничная клетка 3-го этажа)
-	await _take("20_radiator_okno.png", Vector3(-27.15, 8.22, -1.55), Vector3(-29.35, 7.55, -2.90), true)
-	# 21. район: двор целиком (гаражи, площадка, мусорка, забор, столбы ЛЭП)
-	await _take("21_dvor_rayon.png", Vector3(26.0, 2.8, 11.2), Vector3(-8.0, 0.8, 23.0), false)
+	await _take("20_radiator_okno.png", Vector3(-42.15, 8.22, -1.55), Vector3(-44.35, 7.55, -2.90), true)
+	# 21. район: двор целиком
+	await _take("21_dvor_rayon.png", Vector3(30.0, 2.8, 17.0), Vector3(-8.0, 0.8, 25.0), false)
 	# 22. магазин «ШЕСТЁРОЧКА» за калиткой восточного забора
-	await _take("22_shesterochka.png", Vector3(45.2, 2.3, 16.4), Vector3(55.9, 2.5, 15.0), false)
+	await _take("22_shesterochka.png", Vector3(45.2, 2.3, 16.4), Vector3(55.9, 2.6, 15.0), false)
 	# 23. ларёк «ПИВО» у западного подъезда
 	player.flashlight.light_energy = 5.5
-	await _take("23_kiosk_pivo.png", Vector3(-16.2, 2.05, 8.9), Vector3(-20.25, 1.30, 11.3), true)
-	# 24. мусорная площадка у южного выезда (контейнеры, ограда, пакеты)
+	await _take("23_kiosk_pivo.png", Vector3(-16.2, 2.05, 11.9), Vector3(-20.25, 1.30, 14.3), true)
+	# 24. мусорная площадка у южного выезда
 	await _take("24_musorka.png", Vector3(16.0, 2.1, 20.4), Vector3(25.3, 0.7, 22.4), true)
-	# 25. детская площадка в глубине двора (песочница с грибком, качели, покрышки)
-	await _take("25_ploshchadka.png", Vector3(1.2, 2.1, 10.4), Vector3(8.6, 0.7, 15.6), true)
-	# 26. гаражи вдоль юго-западного забора (номера, граффити) и разобранная машина
-	await _take("26_garazhi.png", Vector3(-12.8, 2.1, 13.8), Vector3(-27.5, 1.2, 21.2), true)
+	# 25. детская площадка в глубине двора
+	await _take("25_ploshchadka.png", Vector3(2.0, 2.1, 13.0), Vector3(9.0, 0.7, 17.5), true)
+	# 26. гаражи вдоль юго-западного забора и разобранная машина
+	await _take("26_garazhi.png", Vector3(-9.0, 2.1, 15.0), Vector3(-27.5, 1.2, 21.2), true)
 	player.flashlight.light_energy = 7.5
 	# 27. вид через дорогу: панельки спального района
 	await _take("27_panelki.png", Vector3(-3.0, 2.6, 17.5), Vector3(6.0, 8.0, 54.0), false)
 	# 28. путь к магазину: калитка в восточном заборе, за ней — огни «ШЕСТЁРОЧКИ»
-	await _take("28_put_k_magazinu.png", Vector3(36.5, 2.0, 15.6), Vector3(56.0, 2.2, 15.2), false)
+	await _take("28_put_k_magazinu.png", Vector3(42.0, 2.0, 15.8), Vector3(56.0, 2.2, 15.2), false)
 	# 29. лифт 7-го этажа: створки разъехались, тёмная кабина с красным отсветом (точка прибытия)
-	await _take("29_lift_7etazh.png", Vector3(26.6, 21.42, 2.1), Vector3(24.44, 21.22, 3.75), false)
+	await _take("29_lift_7etazh.png", Vector3(41.6, 21.42, 2.1), Vector3(39.44, 21.22, 3.75), false)
 	# 30. 6-й этаж: «666» на стене коридора рядом с дверью квартиры ГГ
 	player.flashlight.light_energy = 5.0
-	await _take("30_666_koridor.png", Vector3(-19.25, 18.12, 0.10), Vector3(-17.25, 18.42, 0.89), true)
+	await _take("30_666_koridor.png", Vector3(-36.0, 18.12, 0.15), Vector3(-33.5, 18.42, 0.993), true)
 	# 31. 6-й этаж: «6» + приписанное «66» на стене лестничной клетки
 	player.flashlight.light_energy = 3.2
-	await _take("31_666_lestnica.png", Vector3(27.05, 18.12, -2.15), Vector3(24.40, 18.60, -2.55), true)
+	await _take("31_666_lestnica.png", Vector3(42.05, 18.12, -2.15), Vector3(39.40, 18.60, -2.55), true)
 	# 32. 6-й этаж: лифт ГГ — красное «66» на панели вызова
-	await _take("32_lift_6etazh.png", Vector3(26.6, 18.12, 2.1), Vector3(24.44, 17.88, 3.55), true)
+	player.flashlight.light_energy = 5.0
+	await _take("32_lift_6etazh.png", Vector3(41.6, 18.12, 2.1), Vector3(39.44, 17.88, 3.55), true)
 	# 33. 6-й этаж: дверь квартиры ГГ с табличкой «77»
 	player.flashlight.light_energy = 3.0
-	await _take("33_dver_77.png", Vector3(-20.95, 18.12, -0.45), Vector3(-21.06, 18.03, 0.90), true)
+	await _take("33_dver_77.png", Vector3(-37.85, 18.12, -0.45), Vector3(-38.63, 18.03, 0.99), true)
 	player.flashlight.light_energy = 7.5
+	# 34-36. квартиры (интерьеры по архетипам)
+	await _take("34_kvartira_T1_zhityo.png", Vector3(-37.0, 1.62, -8.5), Vector3(-36.2, 1.15, -5.1), false)
+	await _take("35_kvartira_T4_komnata.png", Vector3(-28.5, 1.62, -8.0), Vector3(-29.0, 1.1, -5.0), false)
+	await _take("36_kvartira_GG_vtoraya.png", Vector3(-37.5, 18.12, 7.0), Vector3(-35.2, 17.6, 5.2), false)
 	get_tree().quit()
 
 
@@ -919,7 +933,7 @@ func _run_autotest() -> void:
 	_auto = true
 	await _wait_secs(0.5)
 	# T1: вход через восточный подъезд (крыльцо, ступени, проём)
-	player.place_eye(Vector3(26.94, 1.19, 10.6), Vector3(26.94, 1.0, 6.6))
+	player.place_eye(Vector3(41.94, 1.19, 14.3), Vector3(41.94, 1.0, 10.3))
 	await _wait_secs(0.4)
 	var p0: Vector3 = player.global_position
 	player.fake_move = Vector2(0, -1)
@@ -928,15 +942,15 @@ func _run_autotest() -> void:
 	var p1: Vector3 = player.global_position
 	print("TEST entry end=", p1, " feet_y=", snappedf(p1.y - 0.9, 0.01), " dz=", snappedf(p1.z - p0.z, 0.01), " floor=", player.is_on_floor())
 	# T2: коридор 1-го этажа
-	player.place_eye(Vector3(-23.4, 1.62, 0.0), Vector3(10.0, 1.52, 0.0))
+	player.place_eye(Vector3(-38.3, 1.62, 0.0), Vector3(10.0, 1.52, 0.0))
 	await _wait_secs(0.3)
 	player.fake_move = Vector2(0, -1)
 	await _wait_secs(1.5)
 	player.fake_move = Vector2.ZERO
 	var p2: Vector3 = player.global_position
-	print("TEST corridor end=", p2, " feet_y=", snappedf(p2.y - 0.9, 0.01), " dx=", snappedf(p2.x + 23.4, 0.01))
+	print("TEST corridor end=", p2, " feet_y=", snappedf(p2.y - 0.9, 0.01), " dx=", snappedf(p2.x + 38.3, 0.01))
 	# T3: западная лестница, марш A вверх до промежуточной площадки
-	player.place_eye(Vector3(-24.9, 1.62, 0.7), Vector3(-29.0, 1.62, 0.7))
+	player.place_eye(Vector3(-39.9, 1.62, 0.7), Vector3(-44.0, 1.62, 0.7))
 	await _wait_secs(0.3)
 	player.fake_move = Vector2(0, -1)
 	await _wait_secs(3.0)
@@ -953,16 +967,16 @@ func _run_autotest() -> void:
 	player.fake_move = Vector2.ZERO
 	var p4: Vector3 = player.global_position
 	print("TEST stairsB_west_floor2 end=", p4, " feet_y=", snappedf(p4.y - 0.9, 0.01), " floor=", player.is_on_floor())
-	# T5: из коридора 6-го этажа в комнату ГГ через открытую дверь (этаж 6: +16.5 м)
-	player.place_eye(Vector3(-20.45, 18.12, 0.2), Vector3(-20.45, 17.95, 3.0))
+	# T5: с коридора 6-го этажа в прихожую квартиры ГГ (77) через открытую дверь
+	player.place_eye(Vector3(-37.985, 18.12, 0.2), Vector3(-37.985, 17.95, 3.0))
 	await _wait_secs(0.3)
 	player.fake_move = Vector2(0, -1)
 	await _wait_secs(1.6)
 	player.fake_move = Vector2.ZERO
 	var p5: Vector3 = player.global_position
-	print("TEST gg_room end=", p5, " feet_y=", snappedf(p5.y - 0.9, 0.01), " z=", snappedf(p5.z, 0.01))
+	print("TEST gg_apartment end=", p5, " feet_y=", snappedf(p5.y - 0.9, 0.01), " z=", snappedf(p5.z, 0.01))
 	# T6: восточная (зеркальная) лестница: марш A -> площадка -> марш B -> коридор 2-го этажа
-	player.place_eye(Vector3(25.05, 1.62, 0.7), Vector3(29.0, 1.62, 0.7))
+	player.place_eye(Vector3(40.05, 1.62, 0.7), Vector3(44.0, 1.62, 0.7))
 	await _wait_secs(0.3)
 	player.fake_move = Vector2(0, -1)
 	await _wait_secs(3.0)

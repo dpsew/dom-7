@@ -59,8 +59,9 @@ def _floors_mats():
 def _floor_number(col, n, z0, M, paint):
     """Большая цифра этажа и слово «ЭТАЖ» на стене лестничной клетки (северная половина, обе клетки)."""
     R90 = math.radians(90)
+    SX = hg.IX - hg.STAIR_L
     for side in (+1, -1):
-        x = 24.394 if side > 0 else -24.394
+        x = SX + 0.004 if side > 0 else -SX - 0.004
         rot = (R90, 0.0, R90 if side > 0 else -R90)
         tag = "в" if side > 0 else "з"
         hg._text_mesh("Э%d_Номер_этажа_%s_цифра" % (n, tag), str(n), 0.82, paint, col,
@@ -71,30 +72,27 @@ def _floor_number(col, n, z0, M, paint):
 
 # ---------------- таблички квартир ----------------
 def _apartment_plates(col, n, z0, M):
-    """Таблички с номерами квартир рядом с каждой дверью (20 шт. на этаж). У двери ГГ — «77»."""
+    """Металлические таблички с номерами квартир у каждой входной двери (по плану apartments.py)."""
+    import apartments
     R90 = math.radians(90)
-    rooms = hg._rooms()
     plates = []
     zc = z0 + 1.56
     ph = 0.050
     hw = 0.095
-    # северный ряд (нечётные номера: n*100 + 2*i + 1), двери на северной стене коридора (y=0.9, лицом в коридор -Y)
-    for i, (rx0, rx1) in enumerate(rooms):
-        num = n * 100 + 2 * i + 1
-        px = rx0 + 1.50 + 0.130
-        plates.append((px - hw, px + hw, 0.886, 0.900, zc - ph, zc + ph))
-        hg._text_mesh("Э%d_Номер_%d" % (n, num), str(num), 0.095, M["digits"], col,
-                      (px, 0.8845, zc), (R90, 0.0, 0.0), max_width=0.165, extrude=0.0015)
-    # южный ряд (чётные номера: n*100 + 2*i + 2), двери на южной стене коридора (y=-0.9, лицом в коридор +Y)
-    for i, (rx0, rx1) in enumerate(rooms):
-        if n == hg.GG_FLOOR and i == 0:
-            num = 77                      # особая квартира ГГ (6-й этаж)
+    for ap in apartments.plan_floor(n):
+        xa, xb = ap["entry"]
+        num = ap["num"]
+        px = xa - 0.17
+        if ap["side"] == "N":
+            y0, y1 = hg.CORR_Y1 - 0.014, hg.CORR_Y1
+            plates.append((px - hw, px + hw, y0, y1, zc - ph, zc + ph))
+            hg._text_mesh("Э%d_Номер_%d" % (n, num), str(num), 0.095, M["digits"], col,
+                          (px, y0 - 0.0055, zc), (R90, 0.0, 0.0), max_width=0.165, extrude=0.0015)
         else:
-            num = n * 100 + 2 * i + 2
-        px = rx1 - 1.50 - 0.130
-        plates.append((px - hw, px + hw, -0.900, -0.886, zc - ph, zc + ph))
-        hg._text_mesh("Э%d_Номер_%d" % (n, num), str(num), 0.095, M["digits"], col,
-                      (px, -0.8845, zc), (R90, 0.0, math.radians(180)), max_width=0.165, extrude=0.0015)
+            y0, y1 = -hg.CORR_Y1, -hg.CORR_Y1 + 0.014
+            plates.append((px - hw, px + hw, y0, y1, zc - ph, zc + ph))
+            hg._text_mesh("Э%d_Номер_%d" % (n, num), str(num), 0.095, M["digits"], col,
+                          (px, y1 + 0.0055, zc), (R90, 0.0, math.radians(180)), max_width=0.165, extrude=0.0015)
     hg._make_obj("Э%d_Таблички_квартир" % n, plates, M["plate"], col)
 
 
@@ -243,8 +241,9 @@ def _elevators(col, n, z0, M, PM):
     Этаж 1 — рабочий лифт (красная кнопка); 2–5 — кнопка погашена; 6 — завандаленная кнопка «66»;
     7 — створки разъехались: тёмная кабина с тусклым красным отсветом (точка прибытия из реального мира)."""
     R90 = math.radians(90)
+    SX = hg.IX - hg.STAIR_L
     for side in (+1, -1):
-        wx = 24.39 if side > 0 else -24.39
+        wx = SX if side > 0 else -SX
         tag = "в" if side > 0 else "з"
 
         def X(d):
@@ -328,23 +327,29 @@ def _vandal_666(col, n, z0, M, PM):
     if n != hg.GG_FLOOR:
         return
     R90 = math.radians(90)
+    SX = hg.IX - hg.STAIR_L
     # 1) красное «666» на южной стене коридора рядом с дверью квартиры ГГ (смотрит в коридор, +Y)
     hg._text_mesh("Э6_Граффити_666_коридор", "666", 0.95, PM["graf_red"], col,
-                  (-17.30, -0.8925, z0 + 1.95), (R90, 0.0, math.radians(180)),
+                  (-33.50, -hg.CORR_Y1 + 0.0075, z0 + 1.95), (R90, 0.0, math.radians(180)),
                   max_width=2.15, extrude=0.004, spacing=1.1)
     # 2) приписанное красное «66» к напечатанной цифре «6» на стенах лестничных клеток (вместе — «666»)
     hg._text_mesh("Э6_Граффити_666_лестница_в", "66", 0.82, PM["graf_red"], col,
-                  (24.400, 2.86, z0 + 2.08), (R90, 0.0, R90), max_width=1.18, extrude=0.003, spacing=1.05)
+                  (SX + 0.010, 2.86, z0 + 2.08), (R90, 0.0, R90), max_width=1.18, extrude=0.003, spacing=1.05)
     hg._text_mesh("Э6_Граффити_666_лестница_з", "66", 0.82, PM["graf_red"], col,
-                  (-24.400, 1.04, z0 + 2.08), (R90, 0.0, R(-90)), max_width=1.18, extrude=0.003, spacing=1.05)
+                  (-SX - 0.010, 1.04, z0 + 2.08), (R90, 0.0, R(-90)), max_width=1.18, extrude=0.003, spacing=1.05)
 
 
 # ---------------- коврик у двери ГГ (6-й этаж) ----------------
 def _gg_door_mat(col, n, z0, PM):
     if n != hg.GG_FLOOR:
         return
+    import apartments
+    plan = apartments.plan_floor(n)
+    ap = [a for a in plan if a.get("is_gg")][0]
+    xa, xb = ap["entry"]
     hg._make_obj("Э%d_Коврик_у_двери" % n,
-                 [(-20.88, -20.02, -0.86, -0.36, z0 + 0.001, z0 + 0.016)], PM["mat_rug"], col)
+                 [(xa - 0.10, xb + 0.10, -hg.CORR_Y1 + 0.04, -hg.CORR_Y1 + 0.56,
+                   z0 + 0.001, z0 + 0.016)], PM["mat_rug"], col)
 
 
 def add_floor_details(col, n):

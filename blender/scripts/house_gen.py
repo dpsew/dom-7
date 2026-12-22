@@ -33,13 +33,16 @@ H_CLEAR = 3.00
 H_SLAB = 0.30
 H_STORY = H_CLEAR + H_SLAB      # 3.30 м
 T_EXT = 0.51                    # наружные стены (2 кирпича)
+INNER_D = 3.60                   # глубина входной зоны квартиры (прихожая/кухня/санузел)
+OUTER_D = 4.51                   # глубина жилых комнат у фасада
+T_INT = 0.10                     # перегородки внутри квартир
 T_CORR = 0.38                   # стены коридора (1.5 кирпича)
 T_PART = 0.25                   # перегородки между комнатами
 T_STAIR = 0.38                  # стена между лестничной клеткой и комнатами
-L_EXT = 60.0
-W_EXT = 12.6
-CORR_W = 1.80
-ROOMS_PER_SIDE = 10
+L_EXT = 90.0
+W_EXT = 20.0
+CORR_W = 2.00
+ROOMS_PER_SIDE = 9
 STAIR_L = 5.10
 WIN_W, WIN_H, WIN_SILL = 1.25, 1.80, 0.80
 DOOR_W, DOOR_H = 0.95, 2.20
@@ -58,7 +61,7 @@ GLOW_WINDOWS = {
     2: [(5, 1), (8, 0)],
     3: [(4, 0), (1, 1)],
     4: [(0, 0), (6, 1)],
-    5: [(3, 1), (9, 0)],
+    5: [(3, 1), (8, 0)],
     6: [(7, 0), (2, 1)],
     7: [(4, 1), (5, 0)],
 }
@@ -120,18 +123,18 @@ ROOMS_X0 = -IX + STAIR_L + T_STAIR
 ROOMS_X1 = IX - STAIR_L - T_STAIR
 STAIR_WALL_W = (-IX + STAIR_L, ROOMS_X0)
 STAIR_WALL_E = (ROOMS_X1, IX - STAIR_L)
-ROOM_W = (ROOMS_X1 - ROOMS_X0 - (ROOMS_PER_SIDE - 1) * T_PART) / ROOMS_PER_SIDE  # 4.577
+ROOM_W = (ROOMS_X1 - ROOMS_X0 - (ROOMS_PER_SIDE - 1) * T_PART) / ROOMS_PER_SIDE  # условная ячейка (для совместимости)
 ROOM_DEPTH = IY - (CORR_Y1 + T_CORR)
 ROOM_Y_N = (CORR_Y1 + T_CORR, IY)
 ROOM_Y_S = (-IY, -CORR_Y1 - T_CORR)
 
 ROOT_NAME = "ДОМ_СТАЛИНКА"
 TEX_DIR = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "textures"))
-LAMP_POS = [(-1.0, -11.3), (26.5, -11.3), (-24.6, -11.6), (44.8, -20.8)]     # уличные фонари (x, y)
+LAMP_POS = [(-1.0, -13.2), (26.5, -13.2), (-24.6, -13.4), (45.0, -20.0)]     # уличные фонари (x, y)
 # Деревья расставлены по-живому: вдоль заборов, у домов и по краям площадки, не на проездах, парковке и у магазина
-TREE_POS = [(-34.5, -9.0), (-12.5, -10.0), (0.5, -10.2), (14.8, -11.8), (18.5, -18.0),
-            (34.8, -10.0), (44.0, -9.8), (49.8, -27.0), (73.5, -25.0), (82.0, -11.5),
-            (-38.0, 11.5), (-13.0, 12.0), (9.0, 11.5), (25.0, 11.0), (37.0, 12.5)]
+TREE_POS = [(-44.5, -14.0), (-13.0, -13.8), (2.0, -14.0), (16.5, -14.5), (32.0, -13.6),
+            (46.6, -23.5), (-44.0, -22.5), (49.8, -27.0), (73.5, -25.0), (82.0, -11.5), (-1.5, -17.2),
+            (-36.0, 12.5), (-13.0, 12.5), (9.0, 12.0), (25.0, 12.0), (38.0, 13.5)]
 
 
 # ============================ КОЛЛЕКЦИИ И МАТЕРИАЛЫ ============================
@@ -665,17 +668,17 @@ def add_facade_texts():
         numeral = ROMAN[n]
         L = len(word)
         size_word = 0.86 if L <= 4 else (0.72 if L <= 6 else (0.62 if L <= 8 else 0.56))
+        sxc = IX - STAIR_L / 2.0          # центр глухой стены лестничной клетки на фасаде
         if n == 1:
-            # южная стена 1-го этажа занята подъездом — пишем на северной
             _text_mesh("Надпись_Э1_Слово", word, size_word, paint, col,
-                       (-26.9, HY + 0.006, z0 + 1.45), rot_n, max_width=4.15)
+                       (-sxc, HY + 0.006, z0 + 1.45), rot_n, max_width=4.15)
             _text_mesh("Надпись_Э1_Цифра", numeral, 1.25, paint, col,
-                       (26.9, HY + 0.006, z0 + 1.42), rot_n, max_width=2.4)
+                       (sxc, HY + 0.006, z0 + 1.42), rot_n, max_width=2.4)
         else:
             _text_mesh("Надпись_Э%d_Слово" % n, word, size_word, paint, col,
-                       (-26.9, -HY - 0.006, z0 + 1.45), rot_s, max_width=4.15)
+                       (-sxc, -HY - 0.006, z0 + 1.45), rot_s, max_width=4.15)
             _text_mesh("Надпись_Э%d_Цифра" % n, numeral, 1.25, paint, col,
-                       (26.9, -HY - 0.006, z0 + 1.42), rot_s, max_width=2.4)
+                       (sxc, -HY - 0.006, z0 + 1.42), rot_s, max_width=2.4)
     print("Надписи на фасаде готовы")
 
 
@@ -688,9 +691,7 @@ def add_basement_windows():
         if old is not None:
             bpy.data.objects.remove(old, do_unlink=True)
     glass, frames, bars = [], [], []
-    rooms = _rooms()
-    for i in (0, 2, 4, 6, 9):
-        cx = (rooms[i][0] + rooms[i][1]) / 2.0
+    for cx in (-36.0, -27.0, -18.0, -9.0, 0.0, 9.0, 18.0, 27.0, 36.0):
         x0, x1 = cx - 0.46, cx + 0.46
         z0, z1 = 0.20, 0.62
         for wall in ('S', 'N'):
@@ -714,7 +715,7 @@ def add_basement_windows():
 
 
 def add_corridor_stencils(n):
-    """Трафаретная надпись на стене коридора этажа n (верхняя, светлая часть стены)."""
+    """Трафаретная надпись на стене коридора этажа n (верхняя, светлая часть стены) — в свободном от дверей пролёте."""
     M = _mats()
     col = _coll("Этаж_%d" % n, _root())
     old = bpy.data.objects.get("Э%d_Трафарет" % n)
@@ -722,23 +723,22 @@ def add_corridor_stencils(n):
         bpy.data.objects.remove(old, do_unlink=True)
     text = STENCILS[n]
     z0 = (n - 1) * H_STORY
-    rooms = _rooms()
-    if n % 2 == 1:
-        # северная стена коридора (y=+0.9), простенок справа от двери комнаты 4
-        rx0, rx1 = rooms[4]
-        cx = (rx0 + 1.50 + rx1) / 2.0
+    import apartments
+    side = "N" if n % 2 == 1 else "S"
+    cx, gap = apartments.free_corridor_span(side)
+    if cx is None or gap < 1.2:
+        return
+    maxw = min(2.95, gap - 0.15)
+    if side == "N":
         loc = (cx, CORR_Y1 - 0.006, z0 + 2.06)
         rot = (math.radians(90), 0.0, 0.0)
     else:
-        # южная стена коридора (y=-0.9), простенок слева от двери комнаты 5
-        rx0, rx1 = rooms[5]
-        cx = (rx0 + rx1 - 1.50) / 2.0
-        loc = (cx, CORR_Y0 + 0.006, z0 + 2.06)
+        loc = (cx, -CORR_Y1 + 0.006, z0 + 2.06)
         rot = (math.radians(90), 0.0, math.radians(180))
-    size = min(0.50, max(0.28, 2.95 / (0.60 * max(1, len(text)))))
+    size = min(0.50, max(0.26, maxw / (0.60 * max(1, len(text)))))
     _text_mesh("Э%d_Трафарет" % n, text, size, M["paint_dark"], col, loc, rot,
-               max_width=2.95, extrude=0.003)
-    print("Трафарет этажа %d: %s" % (n, text))
+               max_width=maxw, extrude=0.003)
+    print("Трафарет этажа %d: %s (x=%.1f, ширина %.1f)" % (n, text, cx, maxw))
 
 
 # ---------- КОМНАТА ГГ ----------
@@ -765,55 +765,53 @@ def setup():
 
 
 def build_floor(n):
-    """Построить этаж n (1..7)."""
+    """Построить этаж n (1..7): оболочка (стены/окна/перегородки/лестницы) + квартиры (apartments.py)."""
     z0 = (n - 1) * H_STORY
     zt = z0 + H_CLEAR
     zs = -0.45 if n == 1 else z0 - H_SLAB
     col = _coll("Этаж_%d" % n, _root())
     M = _mats()
-    rooms = _rooms()
+    import apartments
+    plan = apartments.plan_floor(n)
 
     # --- 1. Перекрытие: сверху паркет, снизу грязная побелка ---
     holes = []
     if n >= 2:
-        # западная клетка: проём от торцевой стены к коридору; восточная — зеркально (от коридора к торцу)
         holes.append((STAIR_X_W[0], STAIR_X_W[0] + MID_DEPTH + RUN, -HOLE_Y, HOLE_Y))
         holes.append((STAIR_X_E[1] - (MID_DEPTH + RUN), STAIR_X_E[1], -HOLE_Y, HOLE_Y))
     slab = _slab_with_holes(-HX, HX, -HY, HY, zs, z0, holes)
     _make_obj("Э%d_Пол" % n, slab, M["floor"], col, material_bottom=M["ceiling"])
 
-    # --- 2. Наружные стены, окна, декор ---
+    # --- 2. Наружные стены, окна (по комнатам квартир), декор ---
     n_open, s_open, end_open = [], [], []
     frames, glass, glow, boards, decor = [], [], [], [], []
-    for i, (rx0, rx1) in enumerate(rooms):
-        for wi, (a0, a1) in enumerate(_room_window_x(rx0, rx1)):
+    for ap in plan:
+        sd = ap["side"]
+        for win in ap["windows"]:
+            a0, a1 = win["xa"], win["xb"]
             zo0, zo1 = z0 + WIN_SILL, z0 + WIN_SILL + WIN_H
-            for side in ('N', 'S'):
-                (n_open if side == 'N' else s_open).append((a0, a1, zo0, zo1))
-                f, g, d = _window_parts(a0, a1, zo0, zo1, side)
-                frames += f; decor += d
-                state, h = _win_state(n, i, side, wi)
-                if state == 'glass':
-                    glass += g
-                elif state == 'glow':
-                    glow += g
-                elif state == 'board':
-                    boards += _board_boxes(a0, a1, zo0, zo1, side, h)
-                # state == 'open': ни стекла, ни фанеры — тёмный проём
+            (n_open if sd == "N" else s_open).append((a0, a1, zo0, zo1))
+            f, g, d = _window_parts(a0, a1, zo0, zo1, sd)
+            frames += f; decor += d
+            state, h = _win_state(n, ap["idx"], sd, win["wi"])
+            if state == "glass":
+                glass += g
+            elif state == "glow":
+                glow += g
+            elif state == "board":
+                boards += _board_boxes(a0, a1, zo0, zo1, sd, h)
     for (a0, a1) in ((-3.60, -1.90), (1.90, 3.60)):
         zo0, zo1 = z0 + 0.80, z0 + 2.65
         end_open.append((a0, a1, zo0, zo1))
         for wall in ('W', 'E'):
             f, g, d = _window_parts(a0, a1, zo0, zo1, wall)
             frames += f; glass += g; decor += d
-            # пара окон лестниц тоже заколочена
             hh = (n * 41 + int((a0 + 5) * 10) + (0 if wall == 'W' else 7)) % 100
             if hh < 22:
                 boards += _board_boxes(a0, a1, zo0, zo1, wall, hh)
     if n == 1:
         for d0, d1 in _entrances():
             s_open.append((d0, d1, z0, z0 + ENTR_H))
-        # --- подъезды: порталы, двери, козырёк, крыльцо, фонари ---
         portals, porch, leaves, bulbs = [], [], [], []
         for d0, d1 in _entrances():
             c = (d0 + d1) / 2.0
@@ -823,16 +821,12 @@ def build_floor(n):
                 (d0 - 0.18, d1 + 0.18, -HY - 0.08, -HY + 0.02, ENTR_H, ENTR_H + 0.23),
             ]
             leaves.append((d0 + 0.05, d1 - 0.05, -HY + 0.15, -HY + 0.24, 0.02, ENTR_H - 0.03))
-            # козырёк над дверью
             porch += [
                 (d0 - 0.45, d1 + 0.45, -HY - 1.15, -HY - 0.02, 2.68, 2.84),
                 (d0 - 0.45, d1 + 0.45, -HY - 1.20, -HY - 1.12, 2.60, 2.84),
-            ]
-            # крыльцо: площадка и две ступени вниз к асфальту
-            porch += [
                 (d0 - 0.45, d1 + 0.45, -HY - 1.00, -HY, -0.45, -0.15),
                 (d0 - 0.65, d1 + 0.65, -HY - 1.34, -HY - 1.00, -0.45, -0.29),
-                (d0 - 0.60, d0 - 0.42, -HY - 1.00, -HY, -0.45, -0.04),   # боковые тумбы
+                (d0 - 0.60, d0 - 0.42, -HY - 1.00, -HY, -0.45, -0.04),
                 (d1 + 0.42, d1 + 0.60, -HY - 1.00, -HY, -0.45, -0.04),
             ]
             bulbs.append((c - 0.055, c + 0.055, -HY - 0.20, -HY - 0.09, 2.43, 2.54))
@@ -849,10 +843,8 @@ def build_floor(n):
     _make_obj("Э%d_Стены_наружные" % n, ext, M["ext_base"] if n == 1 else M["ext"], col)
 
     # --- 3. Стены коридора: низ — масляная краска, верх — облезлая побелка ---
-    doors_n, doors_s = [], []
-    for (rx0, rx1) in rooms:
-        doors_n.append((rx0 + 0.55, rx0 + 0.55 + DOOR_W))
-        doors_s.append((rx1 - 0.55 - DOOR_W, rx1 - 0.55))
+    doors_n = [ap["entry"] for ap in plan if ap["side"] == "N"]
+    doors_s = [ap["entry"] for ap in plan if ap["side"] == "S"]
     z_mid = z0 + DADO_H
     corr_low, corr_high = [], []
     for doors, y0, y1 in ((doors_n, CORR_Y1, CORR_Y1 + T_CORR),
@@ -867,29 +859,17 @@ def build_floor(n):
     _make_obj("Э%d_Стены_коридор_низ" % n, corr_low, M["corr_low"], col)
     _make_obj("Э%d_Стены_коридор_верх" % n, corr_high, M["corr_high"], col)
 
-    # --- 4. Перегородки между комнатами ---
+    # --- 4. Перегородки между квартирами ---
     parts = []
-    for i in range(1, ROOMS_PER_SIDE):
-        px1 = rooms[i][0]
-        px0 = px1 - T_PART
-        parts.append((px0, px1, CORR_Y1 + T_CORR, IY, z0, zt))
-        parts.append((px0, px1, -IY, -CORR_Y1 - T_CORR, z0, zt))
+    for side in ("N", "S"):
+        aps = [ap for ap in plan if ap["side"] == side]
+        y0, y1 = (CORR_Y1 + T_CORR, IY) if side == "N" else (-IY, -CORR_Y1 - T_CORR)
+        for i in range(len(aps) - 1):
+            bx0 = aps[i]["x1"]
+            parts.append((bx0, bx0 + T_PART, y0, y1, z0, zt))
     _make_obj("Э%d_Перегородки" % n, parts, M["part"], col)
 
-    # --- 5. Двери (часть дверей снята — тёмные проёмы) ---
-    cy_n = CORR_Y1 + T_CORR / 2.0
-    cy_s = -(CORR_Y1 + T_CORR / 2.0)
-    doors = []
-    for i, (d0, d1) in enumerate(doors_n):
-        if (n * 31 + i * 17 + 3) % 23 == 0:
-            continue
-        doors.append((d0 + 0.02, d1 - 0.02, cy_n - 0.035, cy_n + 0.035, z0 + 0.01, z0 + DOOR_H - 0.03))
-    for i, (d0, d1) in enumerate(doors_s):
-        if (n * 31 + i * 17 + 11) % 23 == 0:
-            continue
-        doors.append((d0 + 0.02, d1 - 0.02, cy_s - 0.035, cy_s + 0.035, z0 + 0.01, z0 + DOOR_H - 0.03))
-    _make_obj("Э%d_Двери" % n, doors, M["door"], col)
-
+    # --- 5. Двери квартир: все открыты (полотно внутри прихожей рисует apartments.py) ---
     # --- 6. Окна ---
     _make_obj("Э%d_Рамы_окон" % n, frames, M["frame"], col)
     if glass:
@@ -900,12 +880,10 @@ def build_floor(n):
         _make_obj("Э%d_Фанера_на_окнах" % n, boards, M["plywood"], col)
     _make_obj("Э%d_Декор_окон" % n, decor, M["decor"], col)
 
-    # --- 7. Лестница: ступени (этажи 1..6), парапеты и поручни (все этажи, включая 7-й) ---
+    # --- 7. Лестница ---
     st = []
     rail = []
     half = H_STORY / 2.0
-    # Западная клетка: u растёт вправо (от торца к коридору) — площадка у торцевой стены.
-    # Восточная клетка: зеркально, u растёт влево (площадка у восточной торцевой стены, выход к коридору).
     for core_i, cx_start in enumerate((STAIR_X_W[0], STAIR_X_E[0])):
         _sgn = 1.0 if core_i == 0 else -1.0
         _base = cx_start if core_i == 0 else (cx_start + STAIR_L)
@@ -927,14 +905,11 @@ def build_floor(n):
                 u0 = MID_DEPTH + (i - 1) * GOING
                 u1 = u0 + GOING
                 st.append(BX(u0, u1, 0.08, 1.35, z0, z0 + half + i * RISER))
-        # парапеты вдоль проёма и металлические поручни поверх них
         st.append(BX(0.0, MID_DEPTH + RUN, -HOLE_Y - 0.08, -HOLE_Y + 0.08, z0, z0 + 0.95))
         st.append(BX(0.0, MID_DEPTH + RUN, HOLE_Y - 0.08, HOLE_Y + 0.08, z0, z0 + 0.95))
         rail.append(BX(0.0, MID_DEPTH + RUN, -HOLE_Y - 0.035, -HOLE_Y + 0.035, z0 + 0.95, z0 + 1.0))
         rail.append(BX(0.0, MID_DEPTH + RUN, HOLE_Y - 0.035, HOLE_Y + 0.035, z0 + 0.95, z0 + 1.0))
         if n == FLOORS:
-            # На верхнем этаже марш A уже не поднимается — ограждаем край проёма со стороны полосы A,
-            # чтобы с площадки 7-го этажа нельзя было упасть в лестничный проём.
             st.append(BX(3.69, 3.77, -HOLE_Y, 0.04, z0, z0 + 0.95))
             rail.append(BX(3.69, 3.77, -HOLE_Y + 0.03, 0.01, z0 + 0.95, z0 + 1.0))
     _make_obj("Э%d_Лестница" % n, st, M["stair"], col)
@@ -946,6 +921,7 @@ def build_floor(n):
     add_corridor_stencils(n)
     import props_floors
     props_floors.add_floor_details(col, n)
+    apartments.build_floor_interiors(col, n, z0, plan)
     print("Этаж %d готов (z=%.2f..%.2f), объектов: %d" % (n, z0, zt, len(col.objects)))
 
 
@@ -976,10 +952,11 @@ def finish_top():
     # --- Пилястры ---
     pil = []
     z_p0, z_p1 = 0.80, 22.66
-    rooms = _rooms()
+    import apartments
+    bxs = apartments.partition_centers()
     xs = [-HX + 0.40, STAIR_WALL_W[0] + T_STAIR / 2.0]
-    for i in (2, 4, 6, 8):
-        xs.append(rooms[i][0] - T_PART / 2.0)
+    for i in (1, 3, 5, 7):
+        xs.append(bxs[i])
     xs.append(STAIR_WALL_E[0] + T_STAIR / 2.0)
     xs.append(HX - 0.40)
     for xc in xs:

@@ -119,9 +119,9 @@ func _try_step_up(delta: float) -> void:
 	if test_move(raised, horiz):
 		return
 	var hdir := horiz.normalized()
-	# Спуск ищем с нескольких точек впереди: если капсула едва зашла за край ступени,
+	# Спуск ищем с нескольких точек впереди: если капсула едва зашла за край ступени/порога,
 	# луч из первой точки цепляет угол (наклонная нормаль) и даёт неверную высоту подъёма.
-	for extra in [0.0, 0.10, 0.20, 0.28]:
+	for extra in [0.0, 0.10, 0.20, 0.28, 0.36, 0.46]:
 		var adv: Vector3 = horiz + hdir * float(extra)
 		if extra > 0.0 and test_move(raised, adv):
 			break

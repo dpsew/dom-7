@@ -163,9 +163,11 @@ def build_gg_room():
     for o in list(col.objects):
         bpy.data.objects.remove(o, do_unlink=True)
 
-    rx0, rx1 = hg._rooms()[0]
+    # Комната рисуется в старых координатах 1-го этажа (ширина 4.577, глубина 4.51),
+    # затем целиком переносится в квартиру ГГ на 6-м этаже (см. блок 12 в конце).
+    rx0, rx1 = -24.01, -24.01 + 4.577
     X0, X1 = rx0, rx1
-    Y0, Y1 = -hg.IY, -(hg.CORR_Y1 + hg.T_CORR)          # -5.79 .. -1.28
+    Y0, Y1 = -5.79, -1.28                                # старые координаты 1-го этажа (переносятся в блоке 12)
     Z1 = hg.H_CLEAR
     dx0, dx1 = rx1 - 1.50, rx1 - 0.55                    # дверной проём
     Yn, Ys = Y1 - 0.028, Y0 + 0.028                      # внутренние грани обоев
@@ -568,13 +570,16 @@ def build_gg_room():
     _pt("Свет_ГГ_дверь", (-20.45, -1.45, 0.10), (1.0, 0.55, 0.26), 10.0, 0.10)
     _pt("Свет_ГГ_отражение", (-22.20, -3.40, 1.90), (0.30, 0.42, 0.70), 9.0, 0.80)   # слабый отсвет мониторов
 
-    # ================= 12. ПЕРЕЕЗД НА 6-Й ЭТАЖ =================
-    # Вся комната построена в координатах 1-го этажа (z 0..3.0); поднимаем её на этаж ГГ.
-    dz = (hg.GG_FLOOR - 1) * hg.H_STORY
-    if abs(dz) > 1e-6:
-        for o in col.objects:
-            o.location.z += dz
-        for o in bpy.data.objects:
-            if o.name.startswith("Свет_ГГ_"):
-                o.location.z += dz
-    print("Мрачная комната ГГ готова (этаж %d, z+%.2f): объектов %d" % (hg.GG_FLOOR, dz, len(col.objects)))
+    # ================= 12. ПЕРЕЕЗД В КВАРТИРУ ГГ НА 6-М ЭТАЖЕ =================
+    # Вся комната построена в старых координатах 1-го этажа; переносим её в правую комнату
+    # его квартиры (T5GG) на 6-м этаже: dx, dy — из плана квартир, dz — подъём на этаж.
+    import apartments
+    dx, dy, dz = apartments.gg_translation()
+    from mathutils import Vector as _V
+    off = _V((dx, dy, dz))
+    for o in col.objects:
+        o.location = o.location + off
+    for o in bpy.data.objects:
+        if o.name.startswith("Свет_ГГ_"):
+            o.location = o.location + off
+    print("Мрачная комната ГГ готова (этаж %d, сдвиг %.2f, %.2f, %.2f): объектов %d" % (hg.GG_FLOOR, dx, dy, dz, len(col.objects)))
