@@ -19,6 +19,9 @@
   door_cry.wav           — детский плач за дверью (петля 6.8 с)
   click.wav              — щелчок выключателя / кнопки
   mail_clank.wav         — лязг открываемого почтового ящика
+  lift_ding.wav          — звонок прибытия лифта
+  lift_doors.wav         — раздвижение/закрытие створок лифта
+  lift_move.wav          — гул движения кабины лифта
 Запуск: python gen_audio.py
 """
 import os
@@ -395,6 +398,37 @@ def make_mail_clank():
     save_wav("mail_clank.wav", sig, 0.55)
 
 
+def make_lift_sounds():
+    # звонок прибытия: два удара колокольчика
+    n = int(0.9 * SR)
+    t = np.arange(n) / SR
+    ding = np.zeros(n)
+    for off, g in ((0.0, 1.0), (0.34, 0.75)):
+        i0 = int(off * SR)
+        tt = t[:n - i0]
+        seg = (np.sin(2 * np.pi * 1180.0 * tt) + 0.45 * np.sin(2 * np.pi * 2360.0 * tt) + 0.22 * np.sin(2 * np.pi * 3540.0 * tt)) * np.exp(-tt / 0.22)
+        seg *= (1.0 - np.exp(-tt / 0.004))
+        ding[i0:] += g * seg
+    save_wav("lift_ding.wav", ding, 0.5)
+    # створки: короткий металлический шорох + стук в конце
+    n = int(0.55 * SR)
+    t = np.arange(n) / SR
+    slide = band_noise(n, 6801, 140, 900) * np.sin(np.pi * t / 0.5) ** 0.8 * 0.9
+    slide += band_noise(n, 6802, 1200, 3600) * np.sin(np.pi * t / 0.5) ** 1.5 * 0.35
+    i0 = int(0.44 * SR)
+    tt = t[:n - i0]
+    slide[i0:] += np.sin(2 * np.pi * 150.0 * tt) * np.exp(-tt / 0.03) * 0.8
+    save_wav("lift_doors.wav", slide, 0.5)
+    # движение кабины: низкий гул + гудение тросов
+    n = int(2.2 * SR)
+    t = np.arange(n) / SR
+    hum = 0.6 * np.sin(2 * np.pi * 50.0 * t) + 0.3 * np.sin(2 * np.pi * 100.0 * t + 0.4) + 0.18 * np.sin(2 * np.pi * 150.0 * t + 1.1)
+    rumble = band_noise(n, 6803, 25, 140) * (0.6 + 0.3 * np.sin(2 * np.pi * 0.8 * t))
+    whine = np.sin(2 * np.pi * (430.0 + 60.0 * np.sin(2 * np.pi * 0.5 * t)) * t) * 0.06
+    env = np.minimum(t / 0.25, 1.0) * np.minimum((2.2 - t) / 0.35, 1.0)
+    save_wav("lift_move.wav", (hum * 0.35 + rumble * 0.8 + whine) * env, 0.45)
+
+
 if __name__ == "__main__":
     for i in range(1, 5):
         make_step(i, 100 + i * 17)
@@ -416,4 +450,5 @@ if __name__ == "__main__":
     make_door_cry()
     make_click()
     make_mail_clank()
+    make_lift_sounds()
     print("ALL AUDIO DONE ->", OUT)

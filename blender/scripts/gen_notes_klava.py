@@ -322,7 +322,7 @@ def make_klava():
 
 
 def make_lift_note():
-    """Листок «НЕ РАБОТАЕТ» на дверь лифта (A4, печать + приписка маркером, скотч по углам)."""
+    """Листок на дверь лифта (A4, печать + приписка маркером, скотч по углам): «ЛИФТ РАБОТАЕТ…»."""
     W, H = 512, 720
     rng = random.Random(991)
     arr = np.zeros((H, W, 3), float) + np.array([214, 211, 198], float)
@@ -348,17 +348,18 @@ def make_lift_note():
     ink = (26, 24, 32, 255)
     # сгиб
     d.line([(0, H // 2), (W, H // 2)], fill=(246, 240, 224, 46), width=2)
-    f_net = fit_font("ariblk.ttf", "НЕ", 440, 196)
-    d.text((W // 2, 78), "НЕ", font=f_net, fill=ink, anchor="ma")
-    f_rab = fit_font("ariblk.ttf", "РАБОТАЕТ", 468, 100)
-    d.text((W // 2, 292), "РАБОТАЕТ", font=f_rab, fill=ink, anchor="ma")
-    d.line([(64, 412), (W - 64, 412)], fill=ink, width=6)
-    d.text((W // 2, 440), "Ремонт не планируется.", font=font("arialbd.ttf", 34), fill=ink, anchor="ma")
-    d.text((W // 2, 494), "Ходите пешком.", font=font("arialbd.ttf", 34), fill=ink, anchor="ma")
-    d.text((W - 74, 566), "Администрация", font=font("georgiai.ttf", 31), fill=(40, 38, 52, 255), anchor="ra")
+    f_lift = fit_font("ariblk.ttf", "ЛИФТ", 440, 158)
+    d.text((W // 2, 74), "ЛИФТ", font=f_lift, fill=ink, anchor="ma")
+    f_rab = fit_font("ariblk.ttf", "РАБОТАЕТ", 472, 96)
+    d.text((W // 2, 270), "РАБОТАЕТ", font=f_rab, fill=ink, anchor="ma")
+    d.line([(64, 396), (W - 64, 396)], fill=ink, width=6)
+    d.text((W // 2, 420), "Ремонт не планировался.", font=font("arialbd.ttf", 33), fill=ink, anchor="ma")
+    d.text((W // 2, 472), "Но вы всё равно", font=font("arialbd.ttf", 34), fill=ink, anchor="ma")
+    d.text((W // 2, 520), "ходите пешком.", font=font("arialbd.ttf", 34), fill=ink, anchor="ma")
+    d.text((W - 74, 592), "Администрация", font=font("georgiai.ttf", 31), fill=(40, 38, 52, 255), anchor="ra")
     # приписка маркером
-    d.text((74, 588), "и не звоните!", font=font("segoeprb.ttf", 42), fill=(156, 40, 34, 255))
-    d.line([(80, 652), (356, 641)], fill=(156, 40, 34, 210), width=5)
+    d.text((74, 606), "и не звоните!", font=font("segoeprb.ttf", 42), fill=(156, 40, 34, 255))
+    d.line([(80, 668), (356, 657)], fill=(156, 40, 34, 210), width=5)
     im.save(os.path.join(NOTES_DIR, "note_10_lift.png"))
     print("saved note note_10_lift.png")
 

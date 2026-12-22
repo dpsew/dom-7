@@ -133,8 +133,13 @@ TEX_DIR = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__
 LAMP_POS = [(-1.0, -13.2), (26.5, -13.2), (-24.6, -13.4), (45.0, -20.0)]     # уличные фонари (x, y)
 # Деревья расставлены по-живому: вдоль заборов, у домов и по краям площадки, не на проездах, парковке и у магазина
 TREE_POS = [(-44.5, -14.0), (-13.0, -13.8), (2.0, -14.0), (16.5, -14.5), (32.0, -13.6),
-            (46.6, -23.5), (-44.0, -22.5), (49.8, -27.0), (73.5, -25.0), (82.0, -11.5), (-1.5, -17.2),
-            (-36.0, 12.5), (-13.0, 12.5), (9.0, 12.0), (25.0, 12.0), (38.0, 13.5)]
+            (46.6, -23.5), (-44.0, -22.5), (49.8, -27.0), (88.0, -5.5), (-1.5, -17.2),
+            (-36.0, 12.5), (-13.0, 12.5), (9.0, 12.0), (25.0, 12.0), (38.0, 13.5),
+            # аллея вдоль южного тротуара за дорогой (между тротуаром и панельками)
+            (68.0, -49.4), (92.0, -49.3), (116.0, -49.4), (140.0, -49.3), (160.5, -49.2),
+            (-48.0, -49.4), (24.0, -49.4),
+            # севернее дома / у дальних панелек
+            (52.0, 16.5), (-54.0, 18.0), (128.0, -3.5)]
 
 
 # ============================ КОЛЛЕКЦИИ И МАТЕРИАЛЫ ============================
@@ -287,6 +292,12 @@ def _mats():
         "street_metal": _mat("Металл_фонаря", (0.03, 0.032, 0.036), 0.6, metallic=0.6),
         "street_lamp": _mat("Фонарь_улица_свет", (0.2, 0.25, 0.32), 0.3,
                             emission=(0.58, 0.72, 0.95), emit_strength=7.0),
+        # таблички подъездов (синие эмалированные с белыми буквами)
+        "entr_plate": _mat("Табличка_подъезда_синяя", (0.035, 0.075, 0.17), 0.5,
+                           emission=(0.05, 0.09, 0.20), emit_strength=0.25,
+                           grime=(0.03, 0.04, 0.05), gscale=2.2, gpos=(0.42, 0.66)),
+        "entr_plate_txt": _mat("Табличка_подъезда_буквы", (0.72, 0.72, 0.66), 0.5,
+                               emission=(0.78, 0.80, 0.86), emit_strength=0.38),
     }
     for n in range(1, FLOORS + 1):
         c, s = GLOW_COLORS[n]
@@ -344,6 +355,18 @@ def _make_obj(name, boxes, material, coll, material_bottom=None):
         for poly in obj.data.polygons:
             # faces идут по 6 на коробку: индекс 1 — верхняя грань (пол), остальные — потолок/торцы
             poly.material_index = 0 if (poly.index % 6) == 1 else 1
+    return obj
+
+
+def _mesh_obj(name, verts, faces, material, coll):
+    """Меш из готовых вершин/граней (например, слитые трубы поручней)."""
+    mesh = bpy.data.meshes.new(name)
+    mesh.from_pydata(verts, [], faces)
+    mesh.update()
+    obj = bpy.data.objects.new(name, mesh)
+    coll.objects.link(obj)
+    if material is not None:
+        obj.data.materials.append(material)
     return obj
 
 
@@ -725,7 +748,7 @@ def add_corridor_stencils(n):
     z0 = (n - 1) * H_STORY
     import apartments
     side = "N" if n % 2 == 1 else "S"
-    cx, gap = apartments.free_corridor_span(side)
+    cx, gap = apartments.free_corridor_span(side, n)
     if cx is None or gap < 1.2:
         return
     maxw = min(2.95, gap - 0.15)
@@ -754,7 +777,7 @@ def setup():
     _root()
     M = _mats()
     site = _coll("Площадка")
-    _make_obj("Площадка_газон", [(-90.0, 90.0, -70.0, 70.0, -0.80, -0.45)], M["ground"], site)
+    _make_obj("Площадка_газон", [(-115.0, 185.0, -80.0, 80.0, -0.80, -0.45)], M["ground"], site)
     # северный тротуар; южный двор целиком строит district.py (асфальт с текстурой)
     walk = [(-38.0, 38.0, HY, 9.0, -0.45, -0.425)]
     _make_obj("Площадка_асфальт", walk, M["asphalt"], site)
@@ -834,6 +857,24 @@ def build_floor(n):
         _make_obj("Э1_Крыльца_и_козырьки", porch, M["stair"], col)
         _make_obj("Э1_Двери_подъездов", leaves, M["entr_door"], col)
         _make_obj("Э1_Фонари_подъездов", bulbs, M["lamp"], col)
+        # --- подъезды: синие таблички над козырьками (№ 1 западный, № 2 восточный) и в вестибюлях ---
+        # Нумерация квартир — как в жизни, по подъездам: подъезд 1 — кв. 1-63, подъезд 2 — кв. 64-127 (без «несчастливой» 77).
+        pod_info = [("1", "КВ. 1-63", -40.3), ("2", "КВ. 64-127", 40.3)]
+        plates_f, plates_i = [], []
+        for (d0, d1), (pnum, kr, ibx) in zip(_entrances(), pod_info):
+            c = (d0 + d1) / 2.0
+            plates_f.append((c - 1.42, c + 1.42, -HY - 0.040, -HY, 2.98, 3.88))
+            plates_i.append((ibx - 0.78, ibx + 0.78, -IY, -IY + 0.022, 1.88, 2.32))
+            _text_mesh("Э1_Подъезд_номер_%s" % pnum, "ПОДЪЕЗД " + pnum, 0.27, M["entr_plate_txt"], col,
+                       (c, -HY - 0.046, 3.62), (math.radians(90), 0.0, 0.0), max_width=2.5, extrude=0.004, spacing=1.08)
+            _text_mesh("Э1_Подъезд_кв_%s" % pnum, kr, 0.145, M["entr_plate_txt"], col,
+                       (c, -HY - 0.046, 3.25), (math.radians(90), 0.0, 0.0), max_width=1.55, extrude=0.004, spacing=1.08)
+            _text_mesh("Э1_Вестибюль_подъезд_%s" % pnum, "ПОДЪЕЗД " + pnum, 0.15, M["entr_plate_txt"], col,
+                       (ibx, -IY + 0.028, 2.17), (math.radians(90), 0.0, math.radians(180)), max_width=1.32, extrude=0.003, spacing=1.08)
+            _text_mesh("Э1_Вестибюль_кв_%s" % pnum, kr, 0.10, M["entr_plate_txt"], col,
+                       (ibx, -IY + 0.028, 1.99), (math.radians(90), 0.0, math.radians(180)), max_width=1.10, extrude=0.003, spacing=1.08)
+        _make_obj("Э1_Таблички_подъездов_фасад", plates_f, M["entr_plate"], col)
+        _make_obj("Э1_Таблички_подъездов_вестибюль", plates_i, M["entr_plate"], col)
 
     ext = []
     ext += _wall_x(n_open, -IX, IX, IY, HY, z0, zt)
@@ -852,10 +893,22 @@ def build_floor(n):
         op = [(d0, d1, z0, z0 + DOOR_H) for d0, d1 in doors]
         corr_low += _wall_x(op, ROOMS_X0, ROOMS_X1, y0, y1, z0, z_mid)
         corr_high += _wall_x(op, ROOMS_X0, ROOMS_X1, y0, y1, z_mid, zt)
+    # стены лестничных клеток: северный участок сплошной, в южном — проём двери лифта (y -4.28..-3.02, h 2.15)
+    yh0, yh1 = -3.65 - 0.63, -3.65 + 0.63
     for (sx0, sx1) in (STAIR_WALL_W, STAIR_WALL_E):
-        for ya, yb in ((CORR_Y1, IY), (-IY, -CORR_Y1)):
-            corr_low.append((sx0, sx1, ya, yb, z0, z_mid))
-            corr_high.append((sx0, sx1, ya, yb, z_mid, zt))
+        corr_low.append((sx0, sx1, CORR_Y1, IY, z0, z_mid))
+        corr_high.append((sx0, sx1, CORR_Y1, IY, z_mid, zt))
+        corr_low.append((sx0, sx1, -IY, yh0, z0, z_mid))
+        corr_low.append((sx0, sx1, yh1, -CORR_Y1, z0, z_mid))
+        corr_high.append((sx0, sx1, -IY, yh0, z_mid, zt))
+        corr_high.append((sx0, sx1, yh1, -CORR_Y1, z_mid, zt))
+        corr_high.append((sx0, sx1, yh0, yh1, z0 + 2.15, zt))
+    # разделительная стенка между маршами лестницы (как в сталинках) — в обеих клетках
+    for _cs in (STAIR_X_W[0], STAIR_X_E[0] + STAIR_L):
+        _sg = 1.0 if _cs < 0 else -1.0
+        _xa, _xb = sorted((_cs + _sg * MID_DEPTH, _cs + _sg * (MID_DEPTH + RUN)))
+        corr_low.append((_xa, _xb, -0.08, 0.08, z0, z_mid))
+        corr_high.append((_xa, _xb, -0.08, 0.08, z_mid, zt))
     _make_obj("Э%d_Стены_коридор_низ" % n, corr_low, M["corr_low"], col)
     _make_obj("Э%d_Стены_коридор_верх" % n, corr_high, M["corr_high"], col)
 
@@ -880,9 +933,13 @@ def build_floor(n):
         _make_obj("Э%d_Фанера_на_окнах" % n, boards, M["plywood"], col)
     _make_obj("Э%d_Декор_окон" % n, decor, M["decor"], col)
 
-    # --- 7. Лестница ---
+    # --- 7. Лестница: двухмаршевая, как в 7-этажных домах РФ ---
+    # (разделительная стенка между маршами — в стенах коридора; ступени — плиты 0.22 м, под маршами воздух;
+    #  поручни — стальные трубы на стойках; бетонные бортики вокруг проёма — с коллизией)
     st = []
     rail = []
+    parapet = []
+    hcon = []      # трубы поручней, стойки, балясины, кронштейны: (p0, p1, radius, sides)
     half = H_STORY / 2.0
     for core_i, cx_start in enumerate((STAIR_X_W[0], STAIR_X_E[0])):
         _sgn = 1.0 if core_i == 0 else -1.0
@@ -896,24 +953,63 @@ def build_floor(n):
             return (a, b, y0, y1, za, zb)
 
         if n < FLOORS:
-            st.append(BX(0.0, MID_DEPTH, -HOLE_Y, HOLE_Y, z0 + half - 0.22, z0 + half))
+            # промежуточная площадка (полуэтаж) — плита толщиной 0.20
+            st.append(BX(0.0, MID_DEPTH, -HOLE_Y, HOLE_Y, z0 + half - 0.20, z0 + half))
+            # марш A (южный, y -1.35..-0.08): 9 ступеней-плит от пола этажа вверх к площадке
             for i in range(1, N_RISERS):
                 u1 = MID_DEPTH + RUN - (i - 1) * GOING
                 u0 = u1 - GOING
-                st.append(BX(u0, u1, -1.35, -0.08, z0, z0 + i * RISER))
+                top = z0 + i * RISER
+                st.append(BX(u0, u1, -1.35, -0.08, top - 0.22, top))
+            # марш B (северный, y 0.08..1.35): 9 ступеней-плит от площадки вверх к следующему этажу
             for i in range(1, N_RISERS):
                 u0 = MID_DEPTH + (i - 1) * GOING
                 u1 = u0 + GOING
-                st.append(BX(u0, u1, 0.08, 1.35, z0, z0 + half + i * RISER))
-        st.append(BX(0.0, MID_DEPTH + RUN, -HOLE_Y - 0.08, -HOLE_Y + 0.08, z0, z0 + 0.95))
-        st.append(BX(0.0, MID_DEPTH + RUN, HOLE_Y - 0.08, HOLE_Y + 0.08, z0, z0 + 0.95))
+                top = z0 + half + i * RISER
+                st.append(BX(u0, u1, 0.08, 1.35, top - 0.22, top))
+            hr = 0.94
+            # поручни марша A: на разделительной стенке (y=-0.115) и у внешнего края (y=-1.31)
+            for yy in (-0.115, -1.31):
+                hcon.append(((U(MID_DEPTH + RUN), yy, z0 + hr), (U(MID_DEPTH), yy, z0 + half + hr), 0.026, 6))
+                if yy < -1.0:
+                    for i in range(1, N_RISERS):
+                        uc = MID_DEPTH + RUN - (i - 0.5) * GOING
+                        ztop = z0 + hr + (MID_DEPTH + RUN - uc) * (half / RUN)
+                        zb = z0 + i * RISER
+                        hcon.append(((U(uc), yy, zb), (U(uc), yy, ztop), 0.016 if i % 3 == 1 else 0.011, 5))
+            # поручни марша B
+            for yy in (0.115, 1.31):
+                hcon.append(((U(MID_DEPTH), yy, z0 + half + hr), (U(MID_DEPTH + RUN), yy, z0 + H_STORY + hr), 0.026, 6))
+                if yy > 1.0:
+                    for i in range(1, N_RISERS):
+                        uc = MID_DEPTH + (i - 0.5) * GOING
+                        ztop = z0 + half + hr + (uc - MID_DEPTH) * (half / RUN)
+                        zb = z0 + half + i * RISER
+                        hcon.append(((U(uc), yy, zb), (U(uc), yy, ztop), 0.016 if i % 3 == 1 else 0.011, 5))
+            # кронштейны поручней к разделительной стенке
+            for k in (0.22, 0.52, 0.82):
+                u = MID_DEPTH + k * RUN
+                zp = z0 + hr + (1.0 - k) * half
+                hcon.append(((U(u), -0.08, zp), (U(u), -0.115, zp), 0.014, 5))
+                zp2 = z0 + half + hr + k * half
+                hcon.append(((U(u), 0.08, zp2), (U(u), 0.115, zp2), 0.014, 5))
+        # бетонные бортики вокруг проёма с внешних сторон (с коллизией)
+        parapet.append(BX(0.0, MID_DEPTH + RUN, -HOLE_Y - 0.08, -HOLE_Y + 0.08, z0, z0 + 0.95))
+        parapet.append(BX(0.0, MID_DEPTH + RUN, HOLE_Y - 0.08, HOLE_Y + 0.08, z0, z0 + 0.95))
         rail.append(BX(0.0, MID_DEPTH + RUN, -HOLE_Y - 0.035, -HOLE_Y + 0.035, z0 + 0.95, z0 + 1.0))
         rail.append(BX(0.0, MID_DEPTH + RUN, HOLE_Y - 0.035, HOLE_Y + 0.035, z0 + 0.95, z0 + 1.0))
         if n == FLOORS:
-            st.append(BX(3.69, 3.77, -HOLE_Y, 0.04, z0, z0 + 0.95))
-            rail.append(BX(3.69, 3.77, -HOLE_Y + 0.03, 0.01, z0 + 0.95, z0 + 1.0))
+            # верхний этаж: марша вверх нет — проём в зоне марша A ограждён бортиком с поручнем
+            parapet.append(BX(3.69, 3.77, -HOLE_Y, -0.08, z0, z0 + 0.95))
+            rail.append(BX(3.69, 3.725, -HOLE_Y, -0.04, z0 + 0.95, z0 + 1.0))
     _make_obj("Э%d_Лестница" % n, st, M["stair"], col)
+    _make_obj("Э%d_Парапет" % n, parapet, M["stair"], col)
     _make_obj("Э%d_Перила" % n, rail, M["rail"], col)
+    if hcon:
+        hv, hf = [], []
+        for (p0, p1, rr_, sd_) in hcon:
+            _add_cone(hv, hf, p0, p1, rr_, rr_, sd_)
+        _mesh_obj("Э%d_Поручни" % n, hv, hf, M["rail"], col)
 
     if n == 1:
         import props_first

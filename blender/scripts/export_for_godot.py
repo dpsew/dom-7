@@ -257,8 +257,9 @@ try:
     lamps = []         # [x, y, z, cold, on, group, light_idx, sw_x, sw_y, sw_z, sw_yaw, apt_num]
     tvs = []           # [x, y, z, on, apt_num]
     radios = []        # [x, y, z, axis, w, ht, apt_num]
-    doors = []         # [x0, x1, z_wall, floor, apt_num, hall_on, hall_light_idx, seed]
+    doors = []         # [x0, x1, z_wall, floor, apt_num, hall_on, hall_light_idx, seed] — пороги квартир
     mailboxes = []     # [x, y, z, num]
+    apt_doors = []     # [x_e0, x_e1, side (-1 север / +1 юг), apt_num] — створки входных дверей квартир
 
     def _gd(ap, u, v, h, z0):
         x = ap["x0"] + u
@@ -351,6 +352,9 @@ try:
             _hli = hall_light_idx.get(_num, -1)
             doors.append([round(_e0, 3), round(_e1, 3), -1.0 if _side == "N" else 1.0, _n, _num,
                           _hall_on, _hli, (_num * 37 + 11) % 100])
+            _de = _grp.get("doors", [0.0, 0.0])
+            apt_doors.append([round(_ap["x0"] + _de[0], 3), round(_ap["x0"] + _de[1], 3),
+                              -1 if _side == "N" else 1, _num])
     # почтовые ящики в обоих вестибюлях 1-го этажа (4×5 в каждом)
     _yw = -_hg.IY + 0.035
     for _sgn in (1, -1):
@@ -365,9 +369,10 @@ try:
     _out = os.path.join(_GAME, "godot", "scripts", "apartment_lights.json")
     with open(_out, "w", encoding="utf-8") as _f:
         _json.dump({"lights": lights, "room_lights": room_lights, "lamps": lamps,
-                    "tvs": tvs, "radios": radios, "doors": doors, "mailboxes": mailboxes}, _f)
-    print("APARTMENT_LIGHTS lights=%d room_lights=%d lamps=%d tvs=%d radios=%d doors=%d mailboxes=%d -> %s" % (
-        len(lights), len(room_lights), len(lamps), len(tvs), len(radios), len(doors), len(mailboxes), _out))
+                    "tvs": tvs, "radios": radios, "doors": doors, "mailboxes": mailboxes,
+                    "apt_doors": apt_doors}, _f)
+    print("APARTMENT_LIGHTS lights=%d room_lights=%d lamps=%d tvs=%d radios=%d doors=%d mailboxes=%d apt_doors=%d -> %s" % (
+        len(lights), len(room_lights), len(lamps), len(tvs), len(radios), len(doors), len(mailboxes), len(apt_doors), _out))
 except Exception as _e:
     import traceback as _tb
     _tb.print_exc()
