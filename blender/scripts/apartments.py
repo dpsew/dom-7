@@ -170,7 +170,13 @@ def _t1(w):
     walls += hw("wall_bath", rx, w, 1.90, 2.00)
     walls += hw("wall_liv", 0, w, vs, vo, [(a + 0.05, a + 0.85), (a + 0.95, a + 1.75)])
     walls += vw("wall_liv", uc - t / 2, uc + t / 2, vo, D)
-    return {"walls": walls, "rooms": rooms, "entry": (a + hw_ / 2 - 0.475, a + hw_ / 2 + 0.475)}
+    doors = [("v", -0.10, 0.0, a + hw_ / 2 - 0.475, a + hw_ / 2 + 0.475),
+             ("u", a - t, a, 1.2, 2.1),
+             ("u", a + hw_, a + hw_ + t, 0.5, 1.4),
+             ("u", a + hw_, a + hw_ + t, 2.4, 3.2),
+             ("v", vs, vo, a + 0.05, a + 0.85),
+             ("v", vs, vo, a + 0.95, a + 1.75)]
+    return {"walls": walls, "rooms": rooms, "doors": doors, "entry": (a + hw_ / 2 - 0.475, a + hw_ / 2 + 0.475)}
 
 
 def _t2(w):
@@ -194,7 +200,15 @@ def _t2(w):
     walls += hw("wall_liv", 0, w, vs, vo, [(a + 0.05, a + 0.85), (a + 0.95, a + 1.75)])
     walls += vw("wall_liv", uc - t / 2, uc + t / 2, vo, D)
     walls += vw("wall_liv", mid - t / 2, mid + t / 2, vo, D, [(5.0, 5.9)])
-    return {"walls": walls, "rooms": rooms, "entry": (a + hw_ / 2 - 0.475, a + hw_ / 2 + 0.475)}
+    doors = [("v", -0.10, 0.0, a + hw_ / 2 - 0.475, a + hw_ / 2 + 0.475),
+             ("u", a - t, a, 1.2, 2.1),
+             ("u", k0 - t, k0, 0.7, 1.5),
+             ("u", a + hw_, a + hw_ + t, 0.5, 1.4),
+             ("u", a + hw_, a + hw_ + t, 2.4, 3.2),
+             ("v", vs, vo, a + 0.05, a + 0.85),
+             ("v", vs, vo, a + 0.95, a + 1.75),
+             ("u", mid - t / 2, mid + t / 2, 5.0, 5.9)]
+    return {"walls": walls, "rooms": rooms, "doors": doors, "entry": (a + hw_ / 2 - 0.475, a + hw_ / 2 + 0.475)}
 
 
 def _t3(w):
@@ -215,7 +229,13 @@ def _t3(w):
     walls += vw("wall_bath", b1, b1 + t, vin, vs)
     walls += hw("wall_liv", 0, w, vs, vo, [(0.35, 1.25)])
     walls += vw("wall_liv", um - t / 2, um + t / 2, vo, D, [(5.0, 5.9)])
-    return {"walls": walls, "rooms": rooms, "entry": (0.50, 1.45)}
+    doors = [("v", -0.10, 0.0, 0.50, 1.45),
+             ("v", hh, vin, k0 + 0.15, k0 + 0.95),
+             ("v", hh, vin, b0 + 0.20, b0 + 1.00),
+             ("v", hh, vin, s0 + 0.20, s0 + 1.00),
+             ("v", vs, vo, 0.35, 1.25),
+             ("u", um - t / 2, um + t / 2, 5.0, 5.9)]
+    return {"walls": walls, "rooms": rooms, "doors": doors, "entry": (0.50, 1.45)}
 
 
 def _t4(w):
@@ -244,7 +264,15 @@ def _t4(w):
     walls += vw("wall_liv", r1b, r2a, vo, D)
     walls += vw("wall_liv", r2b, r3a, vo, D)
     walls += hw("wall_liv", 0, w, vs, vo, [(c1 - 0.45, c1 + 0.45), (c2 - 0.45, c2 + 0.45), (c3 - 0.45, c3 + 0.45)])
-    return {"walls": walls, "rooms": rooms, "entry": (0.55, 1.50)}
+    doors = [("v", -0.10, 0.0, 0.55, 1.50),
+             ("v", v_in1, v_c1, 0.55, 1.85),
+             ("v", v_in1, v_c1, k0 + 0.25, k0 + 1.15),
+             ("v", v_in1, v_c1, b0 + 0.20, b0 + 1.05),
+             ("v", v_in1, v_c1, p0 + 0.25, p0 + 1.05),
+             ("v", vs, vo, c1 - 0.45, c1 + 0.45),
+             ("v", vs, vo, c2 - 0.45, c2 + 0.45),
+             ("v", vs, vo, c3 - 0.45, c3 + 0.45)]
+    return {"walls": walls, "rooms": rooms, "doors": doors, "entry": (0.55, 1.50)}
 
 
 def _t5(w, gg=False):
@@ -277,7 +305,16 @@ def _t5(w, gg=False):
     walls += vw("wall_bath", b1, p0, 0, 2.20)
     walls += hw("wall_liv", 0, w, 2.20, 2.30, [(0.55, 1.85), (k0 + 0.25, k0 + 1.15),
                                                 (b0 + 0.20, b0 + 1.05), (p0 + 0.25, p0 + 1.05)])
-    return {"walls": walls, "rooms": rooms, "entry": (0.55, 1.50)}
+    doors = [("v", -0.10, 0.0, 0.55, 1.50),
+             ("v", 2.20, 2.30, 0.55, 1.85),
+             ("v", 2.20, 2.30, k0 + 0.25, k0 + 1.15),
+             ("v", 2.20, 2.30, b0 + 0.20, b0 + 1.05),
+             ("v", 2.20, 2.30, p0 + 0.25, p0 + 1.05)]
+    if gg:
+        doors += [("v", vs, vo, cL - 0.45, cL + 0.45), ("v", vs, vo, w - 1.5, w - 0.55)]
+    else:
+        doors += [("v", vs, vo, cL - 0.45, cL + 0.45), ("v", vs, vo, cR - 0.45, cR + 0.45)]
+    return {"walls": walls, "rooms": rooms, "doors": doors, "entry": (0.55, 1.50)}
 
 
 def _tpl(tpl, w):
@@ -297,6 +334,28 @@ def _tpl(tpl, w):
     return d
 
 
+def _room_doors(ap, r):
+    """Дверные проёмы, выходящие в комнату r: {"W"/"E": [(v0,v1)...], "S"/"N": [(u0,u1)...]}."""
+    U0, U1, V0, V1 = r["u0"], r["u1"], r["v0"], r["v1"]
+    out = {"W": [], "E": [], "S": [], "N": []}
+    for (orient, w0, w1, a0, a1) in ap.get("doors", ()):
+        if orient == "u":
+            lo, hi = max(a0, V0), min(a1, V1)
+            if hi - lo > 0.12:
+                if abs(w0 - U0) < 0.12 or abs(w1 - U0) < 0.12:
+                    out["W"].append((lo, hi))
+                if abs(w0 - U1) < 0.12 or abs(w1 - U1) < 0.12:
+                    out["E"].append((lo, hi))
+        else:
+            lo, hi = max(a0, U0), min(a1, U1)
+            if hi - lo > 0.12:
+                if abs(w0 - V0) < 0.12 or abs(w1 - V0) < 0.12:
+                    out["S"].append((lo, hi))
+                if abs(w0 - V1) < 0.12 or abs(w1 - V1) < 0.12:
+                    out["N"].append((lo, hi))
+    return out
+
+
 def plan_floor(n):
     hg = _hg()
     grid = floor_grid()
@@ -307,7 +366,8 @@ def plan_floor(n):
             rooms = [dict(r) for r in d["rooms"]]
             apt = {"floor": n, "side": side, "idx": spec["idx"], "tpl": spec["tpl"],
                    "x0": spec["x0"], "x1": spec["x1"], "w": spec["w"], "rooms": rooms,
-                   "walls": d["walls"], "windows": [], "is_gg": (n == hg.GG_FLOOR and side == "S" and spec["idx"] == 0)}
+                   "walls": d["walls"], "doors": d.get("doors", []), "windows": [],
+                   "is_gg": (n == hg.GG_FLOOR and side == "S" and spec["idx"] == 0)}
             wi = 0
             for (uc, ri) in d["windows"]:
                 apt["windows"].append({"xa": spec["x0"] + uc - WIN_W / 2.0, "xb": spec["x0"] + uc + WIN_W / 2.0,
@@ -321,6 +381,8 @@ def plan_floor(n):
             if apt["is_gg"]:
                 num = 77
             apt["num"] = num
+            for r in rooms:
+                r["doors"] = _room_doors(apt, r)
             plan.append(apt)
     return plan
 
@@ -415,12 +477,16 @@ def _mats():
 
 # ============================ ПОСТРОИТЕЛЬ КВАРТИРЫ ============================
 class _AptBuilder:
-    def __init__(self, ap, z0):
+    def __init__(self, ap, z0, dry=False):
         self.ap = ap
         self.z0 = z0
+        self.dry = dry
         self.b = {}
+        self.lamps = []      # (room kind, material, uc, vc) — потолочные лампы
 
     def box(self, mat, u0, u1, v0, v1, h0, h1):
+        if self.dry:
+            return
         if u1 - u0 < 1e-4 or v1 - v0 < 1e-4 or h1 - h0 < 1e-4:
             return
         if u0 > u1:
@@ -435,6 +501,8 @@ class _AptBuilder:
         self.b.setdefault(mat, []).append((ax0, ax1, y0, y1, self.z0 + h0, self.z0 + h1))
 
     def flush(self, col, name, M):
+        if self.dry:
+            return None
         verts, faces, midx, uvs_flag = [], [], [], []
         keys = [k for k in self.b.keys() if self.b[k]]
         for si, key in enumerate(keys):
@@ -611,16 +679,16 @@ def _kitchen_sink(B, u0, v0):
     B.box("chrome", u0 + 0.24, u0 + 0.34, v0 + 0.04, v0 + 0.08, 1.00, 1.04)
 
 
-def _bath(B, u0, v0, along="u"):
-    """Ванна (коробка с тёмной чашей сверху)."""
+def _bath(B, u0, v0, along="u", length=1.68):
+    """Ванна (коробка с тёмной чашей сверху); length — длина вдоль стены."""
     if along == "u":
-        B.box("enamel", u0, u0 + 1.68, v0, v0 + 0.74, 0, 0.56)
-        B.box("hall_c", u0 + 0.12, u0 + 1.56, v0 + 0.10, v0 + 0.64, 0.50, 0.562)
-        B.box("chrome", u0 + 1.58, u0 + 1.64, v0 + 0.30, v0 + 0.36, 0.56, 0.74)
+        B.box("enamel", u0, u0 + length, v0, v0 + 0.74, 0, 0.56)
+        B.box("hall_c", u0 + 0.12, u0 + length - 0.12, v0 + 0.10, v0 + 0.64, 0.50, 0.562)
+        B.box("chrome", u0 + length - 0.10, u0 + length - 0.04, v0 + 0.30, v0 + 0.36, 0.56, 0.74)
     else:
-        B.box("enamel", u0, u0 + 0.74, v0, v0 + 1.68, 0, 0.56)
-        B.box("hall_c", u0 + 0.10, u0 + 0.64, v0 + 0.12, v0 + 1.56, 0.50, 0.562)
-        B.box("chrome", u0 + 0.30, u0 + 0.36, v0 + 1.58, v0 + 1.64, 0.56, 0.74)
+        B.box("enamel", u0, u0 + 0.74, v0, v0 + length, 0, 0.56)
+        B.box("hall_c", u0 + 0.10, u0 + 0.64, v0 + 0.12, v0 + length - 0.12, 0.50, 0.562)
+        B.box("chrome", u0 + 0.30, u0 + 0.36, v0 + length - 0.10, v0 + length - 0.04, 0.56, 0.74)
 
 
 def _toilet(B, u0, v0, face_u=True):
@@ -660,6 +728,7 @@ def _ceiling_lamp(B, room, mat="lamp_w"):
     vc = (room["v0"] + room["v1"]) / 2.0
     B.box("appl_dark", uc - 0.04, uc + 0.04, vc - 0.04, vc + 0.04, 2.62, 2.98)
     B.box(mat, uc - 0.20, uc + 0.20, vc - 0.20, vc + 0.20, 2.52, 2.66)
+    B.lamps.append((room.get("kind", ""), mat, uc, vc))
 
 
 def _rug_floor(B, u, v, w, d, mat="rug_red"):
@@ -688,11 +757,11 @@ def _books_pile(B, u, v, n, rng, w=0.20, d=0.27):
         z += th
 
 
-def _bottles(B, pts, rng, kinds=("bottle_g", "bottle_b", "bottle_c")):
+def _bottles(B, pts, rng, kinds=("bottle_g", "bottle_b", "bottle_c"), z=0.0):
     for (u, v) in pts:
         m = rng.choice(kinds)
-        B.box(m, u, u + 0.07, v, v + 0.07, 0.0, 0.24)
-        B.box(m, u + 0.02, u + 0.05, v + 0.02, v + 0.05, 0.24, 0.31)
+        B.box(m, u, u + 0.07, v, v + 0.07, z, z + 0.24)
+        B.box(m, u + 0.02, u + 0.05, v + 0.02, v + 0.05, z + 0.24, z + 0.31)
 
 
 def _boxes_stack(B, u, v, n, rng, max_w=0.62):
@@ -774,6 +843,147 @@ def _overlay_side(B, ap, room, mat, side):
         B.box(mat, ap["w"] - 0.014, ap["w"], room["v0"], room["v1"], 0.0, Z_WALL)
 
 
+# ============================ РАЗМЕЩЕНИЕ (двери и окна) ============================
+def _free_spans(lo, hi, blocks, pad=0.08):
+    """Свободные интервалы [a,b] в [lo,hi] вне blocks=[(a,b),...] (с запасом pad с каждой стороны)."""
+    res = []
+    cur = lo
+    for (a, b) in sorted(blocks):
+        a2, b2 = max(lo, a - pad), min(hi, b + pad)
+        if a2 > cur + 1e-6:
+            res.append((cur, a2))
+        cur = max(cur, b2)
+    if cur < hi - 1e-6:
+        res.append((cur, hi))
+    return res
+
+
+def _win_blocks(room, pad=0.05):
+    return [(uc - WIN_W / 2.0 - pad, uc + WIN_W / 2.0 + pad) for uc in (room.get("win") or [])]
+
+
+def _free(room, side, pad=0.08, avoid_win=False, extra=(), lo=None, hi=None):
+    """Свободные от дверей (и окон для N) интервалы вдоль стены комнаты."""
+    if side in ("S", "N"):
+        a, b = room["u0"], room["u1"]
+    else:
+        a, b = room["v0"], room["v1"]
+    if lo is not None:
+        a = max(a, lo)
+    if hi is not None:
+        b = min(b, hi)
+    blocks = list(room.get("doors", {}).get(side, ())) + list(extra)
+    if avoid_win and side == "N":
+        blocks += _win_blocks(room)
+    return _free_spans(a, b, blocks, pad)
+
+
+def _spots(room, side, width, pad=0.08, avoid_win=False, extra=(), prefer="start", margin=0.03, lo=None, hi=None):
+    """Все позиции (a,b) предмета шириной width на свободных участках стены side."""
+    out = []
+    for s in _free(room, side, pad=pad, avoid_win=avoid_win, extra=extra, lo=lo, hi=hi):
+        if s[1] - s[0] >= width + 2 * margin - 1e-6:
+            if prefer == "end":
+                out.append((s[1] - margin - width, s[1] - margin))
+            elif prefer == "center":
+                c = (s[0] + s[1]) * 0.5
+                out.append((c - width * 0.5, c + width * 0.5))
+            else:
+                out.append((s[0] + margin, s[0] + margin + width))
+    return out
+
+
+def _row(room, side, n_max, width, gap=0.04, pad=0.06, avoid_win=False, prefer="start", lo=None, hi=None):
+    """Ряд до n_max предметов шириной width на самом длинном свободном участке стены."""
+    spans = _free(room, side, pad=pad, avoid_win=avoid_win, lo=lo, hi=hi)
+    if not spans:
+        return []
+    s = max(spans, key=lambda z: z[1] - z[0])
+    cnt = min(n_max, int((s[1] - s[0] + gap) / (width + gap)))
+    if cnt <= 0:
+        return []
+    total = cnt * width + (cnt - 1) * gap
+    if prefer == "end":
+        st = s[1] - total - 0.02
+    elif prefer == "center":
+        st = s[0] + (s[1] - s[0] - total) * 0.5
+    else:
+        st = s[0] + 0.02
+    st = max(s[0], min(st, s[1] - total))
+    return [(st + k * (width + gap), st + k * (width + gap) + width) for k in range(cnt)]
+
+
+def _wall_item(B, mat, room, side, a, b, z0, z1, depth=0.02, lift=0.0):
+    """Плоский предмет на стене комнаты (side: S/N/W/E)."""
+    if side == "S":
+        B.box(mat, a, b, room["v0"] + lift, room["v0"] + lift + depth, z0, z1)
+    elif side == "N":
+        B.box(mat, a, b, room["v1"] - lift - depth, room["v1"] - lift, z0, z1)
+    elif side == "W":
+        B.box(mat, room["u0"] + lift, room["u0"] + lift + depth, a, b, z0, z1)
+    else:
+        B.box(mat, room["u1"] - lift - depth, room["u1"] - lift, a, b, z0, z1)
+
+
+def _mirror_on(B, room, side, a, z0, z1, w):
+    """Зеркало в деревянной раме на стене side (a — начало вдоль стены)."""
+    _wall_item(B, "wood_d", room, side, a - 0.04, a + w + 0.04, z0 - 0.04, z1 + 0.04, depth=0.036)
+    _wall_item(B, "mirror", room, side, a, a + w, z0, z1, depth=0.018, lift=0.016)
+
+
+def _shelf_v(B, u_wall, v0, length=1.15, h=1.9, d=0.30, mat="wood_m", rng=None, books=True, side=-1):
+    """Стеллаж вдоль боковой стены (side=-1 — спинкой к E (u1), +1 — к W (u0)), length вдоль v."""
+    def U(t0, t1):
+        return (u_wall - t1, u_wall - t0) if side < 0 else (u_wall + t0, u_wall + t1)
+    B.box("wood_d", *U(0.0, d), v0, v0 + 0.04, 0, h)
+    B.box("wood_d", *U(0.0, d), v0 + length - 0.04, v0 + length, 0, h)
+    ns = max(3, int(h / 0.38))
+    for k in range(ns + 1):
+        z = min(h, k * (h - 0.03) / ns)
+        B.box(mat, *U(0.0, d), v0, v0 + length, z, z + 0.03)
+    if books and rng is not None:
+        cols = ["book_r", "book_b", "book_g", "book_y", "paper"]
+        for k in range(ns):
+            z0 = k * (h - 0.03) / ns + 0.03
+            z1 = min(h, (k + 1) * (h - 0.03) / ns) - 0.02
+            if z1 - z0 < 0.12 or rng.random() < 0.25:
+                continue
+            cur = v0 + 0.06
+            while cur < v0 + length - 0.12:
+                if rng.random() < 0.18:
+                    cur += rng.uniform(0.06, 0.22)
+                    continue
+                bw = rng.uniform(0.025, 0.055)
+                bh = (z1 - z0) * rng.uniform(0.62, 0.95)
+                B.box(rng.choice(cols), *U(0.04, d - 0.05), cur, cur + bw, z0, z0 + bh)
+                cur += bw + 0.004
+
+
+def _wardrobe_v(B, u_wall, v0, w=1.05, d=0.55, h=2.15, mat="wood_m", side=-1):
+    """Шкаф вдоль боковой стены: глубина d от стены u_wall, ширина w вдоль v."""
+    def U(t0, t1):
+        return (u_wall - t1, u_wall - t0) if side < 0 else (u_wall + t0, u_wall + t1)
+    B.box("wood_d", *U(0.0, d), v0, v0 + w, 0, 0.08)
+    B.box(mat, *U(0.0, d), v0, v0 + w, 0.08, h)
+    B.box("wood_d", *U(0.0, d + 0.002), v0 + w / 2 - 0.012, v0 + w / 2 + 0.012, 0.12, h - 0.06)
+    B.box("chrome", *U(d, d + 0.025), v0 + w / 2 - 0.07, v0 + w / 2 - 0.035, 0.95, 1.14)
+    B.box("chrome", *U(d, d + 0.025), v0 + w / 2 + 0.035, v0 + w / 2 + 0.07, 0.95, 1.14)
+    B.box("wood_d", *U(0.0, d), v0, v0 + w, h, h + 0.05)
+
+
+def _bed_v2(B, u_wall, v0, length=1.95, d=0.90, blanket="blanket_w", pillow="blanket_w", side=-1):
+    """Кровать вдоль боковой стены (side=-1 — у E, +1 — у W), изголовье у v0."""
+    def U(t0, t1):
+        return (u_wall - t1, u_wall - t0) if side < 0 else (u_wall + t0, u_wall + t1)
+    B.box("wood_m", *U(0.0, d), v0, v0 + length, 0.12, 0.32)
+    for (t0, vv) in ((0.0, v0 + 0.05), (0.0, v0 + length - 0.10), (d - 0.05, v0 + 0.05), (d - 0.05, v0 + length - 0.10)):
+        B.box("wood_d", *U(t0, t0 + 0.05), vv, vv + 0.05, 0.0, 0.12)
+    B.box(blanket, *U(0.02, d - 0.02), v0 + 0.05, v0 + length - 0.05, 0.32, 0.50)
+    B.box(pillow, *U(0.10, d - 0.10), v0 + 0.08, v0 + 0.45, 0.50, 0.60)
+    B.box("wood_m", *U(0.0, d), v0, v0 + 0.06, 0.12, 0.72)
+
+
+# ============================ ЖИЛЫЕ КОМНАТЫ ============================
 def _furnish_living(B, ap, room, rng, arch, style, idx):
     u0, u1, v0, v1 = room["u0"], room["u1"], room["v0"], room["v1"]
     w = u1 - u0
@@ -784,13 +994,38 @@ def _furnish_living(B, ap, room, rng, arch, style, idx):
     _curtains(B, room, rng, closed=closed, mat=cur_mat)
     lamp_mat = "lamp_off" if (arch == "unynie" and rng.random() < 0.5) else ("lamp_c" if rng.random() < 0.3 else "lamp_w")
     _ceiling_lamp(B, room, lamp_mat)
-    _radiator_room(B, u0 + 0.25 if w > 2.2 else u0 + 0.1, D_OUT - 0.42, 5, "u")
+    # чугунный радиатор под окном (у свободного от проёма окна края)
+    wins_ = sorted(room.get("win") or [])
+    rl5 = 5 * 0.09 + 4 * 0.0 + 0.065
+    rpos, rn = None, 5
+    if len(wins_) == 1:
+        wc = wins_[0]
+        left = (wc - WIN_W / 2.0 - 0.06) - u0
+        right = u1 - (wc + WIN_W / 2.0 + 0.06)
+        if left >= rl5 + 0.04:
+            rpos = u0 + 0.05
+        elif right >= rl5 + 0.04:
+            rpos = u1 - 0.05 - rl5
+        elif left >= 0.44:
+            rpos, rn = u0 + 0.04, 4
+        elif right >= 0.44:
+            rpos, rn = u1 - 0.04 - (4 * 0.09 + 0.065), 4
+    elif len(wins_) >= 2:
+        gap = (wins_[1] - WIN_W / 2.0 - 0.06) - (wins_[0] + WIN_W / 2.0 + 0.06)
+        if gap >= rl5 + 0.06:
+            rpos = wins_[0] + WIN_W / 2.0 + 0.06 + (gap - rl5) * 0.5
+        elif wins_[0] - WIN_W / 2.0 - 0.06 - u0 >= rl5 + 0.04:
+            rpos = u0 + 0.05
+        else:
+            rpos = u1 - 0.05 - rl5
+    if rpos is not None:
+        _radiator_room(B, rpos, D_OUT - 0.42, rn, "u")
     fab = rng.choice(["fab_brown", "fab_green", "fab_blue", "fab_red"])
     wood = rng.choice(["wood_m", "wood_l", "polish"])
     rug = rng.choice(["rug_red", "rug_blue", "rug_brown", "rug_green"])
     big = w >= 2.95
 
-    # --- базовый набор: диван + ТВ/сервант; или кровать ---
+    # --- базовый набор: гостиная (диван + ТВ + столик + стеллаж) или спальня ---
     mode = "living"
     if arch in ("student", "alkash", "odinokiy") and rng.random() < 0.4:
         mode = "bedroom"
@@ -799,306 +1034,617 @@ def _furnish_living(B, ap, room, rng, arch, style, idx):
     if not big:
         mode = "bedroom"
 
+    A = {}      # якоря поставленной мебели (для деталей архетипа)
     if mode == "living":
-        # диван вдоль левой стены (спинка к u0), если места хватает
-        sofa_len = min(2.0, d - 0.9)
-        _sofa_v(B, u0 + 0.08, v0 + d - sofa_len - 0.55, sofa_len, fab)
-        # журнальный стол перед диваном
-        _table(B, u0 + 1.15, v0 + 1.05, 0.85, 0.50, top_mat=wood, leg_mat="wood_d", h=0.52)
-        _rug_floor(B, u0 + 0.95, v0 + 0.75, min(2.0, w - 1.1), min(1.55, d - 0.9), rug)
-        # ТВ на тумбе у правой стены, экраном к дивану
-        tv_on = arch not in ("unynie",) and rng.random() < 0.65
-        _tv(B, u1 - 0.92, v0 + 0.75, tv_on)
-        # сервант/стенка или стеллаж у правой стены в глубине
-        if w >= 3.2 and rng.random() < 0.7:
-            _shelf(B, u1 - 0.40 - 1.15, v0 + 0.80, 1.15, 1.85, 0.30, wood, rng, books=True)
-        else:
-            _shelf(B, u0 + 0.10, v0 + 0.10, min(1.15, w - 1.5), 1.7, 0.30, wood, rng, books=True)
+        # ТВ на стене v0 у правого угла (в свободном от двери месте)
+        tv_sp = _spots(room, "S", 0.80, pad=0.10, prefer="end")
+        tv_u = None
+        if tv_sp:
+            tv_u = tv_sp[-1][0] + 0.02
+            tv_on = rng.random() < 0.65
+            _tv(B, tv_u, v0 + 0.025, tv_on)
+            A["tv"] = (tv_u, tv_u + 0.76, v0 + 0.025, v0 + 0.505)
+        # диван вдоль левой стены в дальней половине (не перекрывая дверь в стене W)
+        spans = [s for s in _free(room, "W", pad=0.12, lo=v0 + 0.10, hi=v1 - 0.45) if s[1] - s[0] >= 1.2]
+        if spans:
+            s = spans[-1]
+            slen = min(2.0, s[1] - s[0])
+            sv0 = s[1] - slen
+            _sofa_v(B, u0 + 0.05, sv0, slen, fab)
+            A["sofa"] = (u0 + 0.05, u0 + 0.90, sv0, sv0 + slen)
+            # журнальный столик перед диваном
+            sc = sv0 + slen * 0.5
+            tu = u0 + 1.18
+            if tu + 0.85 <= u1 - 0.34:
+                _table(B, tu, sc - 0.25, 0.85, 0.50, top_mat=wood, leg_mat="wood_d", h=0.52)
+                A["table"] = (tu, tu + 0.85, sc - 0.25, sc + 0.25, 0.52)
+            rw = min(2.0, w - 1.45)
+            if rw >= 0.8:
+                rv0 = max(v0 + 0.15, sc - 0.80)
+                rd = min(1.55, v1 - 0.40 - rv0)
+                if rd > 0.5:
+                    _rug_floor(B, u0 + 1.0, rv0, rw, rd, rug)
+        # стеллаж вдоль правой стены в глубине (у окна)
+        if rng.random() < 0.72:
+            sv = v1 - 0.45 - 1.15
+            _shelf_v(B, u1, sv, 1.15, 1.85, 0.30, wood, rng, books=True, side=-1)
+            A["shelf"] = (u1 - 0.30, u1, sv, sv + 1.15, 1.85)
     else:
-        # спальня: кровать у левой стены, шкаф, тумбочка
         bl = rng.choice(["blanket_w", "blanket_g", "blanket_d"]) if arch != "chrev" else "blanket_g"
-        _bed_v(B, u0 + 0.08, v0 + d - 2.05, 1.98, 0.88, bl)
-        _stool(B, u0 + 0.95, v0 + d - 2.25)
-        if w >= 2.8:
-            _wardrobe(B, u1 - 1.05, v0 + d - 0.60, 1.0, 0.55, 2.12, wood)
+        sW = [s for s in _free(room, "W", pad=0.12, lo=v0 + 0.10, hi=v1 - 0.45) if s[1] - s[0] >= 1.45]
+        sE = [s for s in _free(room, "E", pad=0.12, lo=v0 + 0.10, hi=v1 - 0.45) if s[1] - s[0] >= 1.45]
+        bed_side = None
+        sv = None
+        if sW:
+            bed_side, sv = "W", sW[-1]
+        elif sE:
+            bed_side, sv = "E", sE[-1]
+        if bed_side:
+            blen = min(1.98, sv[1] - sv[0])
+            bv = sv[1] - blen
+            if bed_side == "W":
+                _bed_v2(B, u0, bv, blen, 0.88, bl, side=+1)
+                A["bed"] = (u0, u0 + 0.88, bv, bv + blen, 0.50)
+                _stool(B, u0 + 0.98, bv + 0.02)
+            else:
+                _bed_v2(B, u1, bv, blen, 0.88, bl, side=-1)
+                A["bed"] = (u1 - 0.88, u1, bv, bv + blen, 0.50)
+                _stool(B, u1 - 1.34, bv + 0.02)
+        # шкаф вдоль правой стены в глубине (если кровать слева и хватает ширины)
+        if bed_side == "W" and w >= 2.75:
+            wv = v1 - 0.50 - 1.05
+            _wardrobe_v(B, u1, wv, 1.05, 0.55, 2.12, wood, side=-1)
+            A["wardrobe"] = (u1 - 0.55, u1, wv, wv + 1.05)
+        # стол в углу у правой стены + табурет
         if rng.random() < 0.7:
-            _table(B, u1 - 1.0, v0 + 0.25, 0.85, 0.50, top_mat=wood, leg_mat="wood_d", h=0.62)
-            _stool(B, u1 - 0.85, v0 + 0.80)
+            if bed_side == "W":
+                e_sp = _free(room, "E", pad=0.10, lo=v0 + 0.08, hi=v1 - 0.45)
+                if "wardrobe" in A:
+                    e_sp = [s for s in e_sp if s[1] <= A["wardrobe"][2] - 0.06]
+                e_sp = [s for s in e_sp if s[1] - s[0] >= 0.90]
+                if e_sp:
+                    dv = e_sp[0][0] + 0.03
+                    _table(B, u1 - 0.50, dv, 0.50, 0.85, top_mat=wood, leg_mat="wood_d", h=0.62)
+                    _stool(B, u1 - 0.92, dv + 0.22)
+                    A["desk"] = (u1 - 0.50, u1, dv, dv + 0.85, 0.62)
+            elif bed_side == "E":
+                w_sp = _free(room, "W", pad=0.10, lo=v0 + 0.08, hi=A["bed"][2] - 0.12)
+                w_sp = [s for s in w_sp if s[1] - s[0] >= 0.90]
+                if w_sp:
+                    dv = w_sp[0][0] + 0.03
+                    _table(B, u0, dv, 0.50, 0.85, top_mat=wood, leg_mat="wood_d", h=0.62)
+                    _stool(B, u0 + 0.50, dv + 0.22)
+                    A["desk"] = (u0, u0 + 0.50, dv, dv + 0.85, 0.62)
         if w >= 2.5:
-            _rug_floor(B, u0 + 0.9, v0 + 0.55, min(1.7, w - 1.2), 1.3, rug)
+            _rug_floor(B, u0 + 0.95, v0 + 0.55, min(1.35, w - 1.65), 1.3, rug)
 
-    # --- образование/сервант: книги, грамоты, посуда ---
-    def shelf_small():
-        if mode == "living":
-            _shelf(B, u0 + 0.12, v0 + 0.10, min(1.1, w - 1.6), 1.65, 0.28, wood, rng, books=True)
+    def _top_row(n_max, item_w, item_d, gap=0.05, cross=0.10, start=0.07):
+        """Ряд предметов на столе/столе-тумбе: [(u0,u1,v0,v1,h, у_стены_ли), ...] вдоль длинной стороны."""
+        res = []
+        if "table" in A:
+            t = A["table"]
+            for k in range(n_max):
+                s = t[0] + start + k * (item_w + gap)
+                if s + item_w > t[1] - 0.03:
+                    break
+                res.append((s, s + item_w, t[2] + cross, t[2] + cross + item_d, t[4], None))
+            return res
+        if "desk" in A:
+            d = A["desk"]
+            e_wall = d[0] >= u1 - 0.52
+            for k in range(n_max):
+                s = d[2] + start + k * (item_w + gap)
+                if s + item_w > d[3] - 0.03:
+                    break
+                if e_wall:          # стол у E-стены: спинка к u1, лицо в -u
+                    res.append((d[1] - cross - item_d, d[1] - cross, s, s + item_w, d[4], "E"))
+                else:               # у W-стены: спинка к u0, лицо в +u
+                    res.append((d[0] + cross, d[0] + cross + item_d, s, s + item_w, d[4], "W"))
+            return res
+
+    def _floor_spot():
+        """Свободное место на полу в глубине комнаты (u, v) для мелочей."""
+        return u0 + 1.12, v1 - 0.72
 
     # --- архетипические детали ---
     if arch == "gordynya":
-        # грамоты на стене и кубки на полке/серванте
-        for k in range(3):
-            B.box("paper_y", u0 + 0.20 + k * 0.34, u0 + 0.44 + k * 0.34, v1 - 0.035, v1 - 0.015, 1.55 + (k % 2) * 0.12, 1.78 + (k % 2) * 0.12)
-        # кубки на журнальном/стуле
-        bx, bv = u0 + 0.28, v0 + 0.25
-        if mode == "bedroom":
-            bx, bv = u1 - 0.55, v0 + 0.95
-        for k in range(2):
-            B.box("gold", bx + k * 0.22, bx + k * 0.22 + 0.12, bv, bv + 0.12, 0.0, 0.30)
-            B.box("gold", bx + k * 0.22 - 0.02, bx + k * 0.22 + 0.14, bv - 0.02, bv + 0.14, 0.30, 0.36)
-        # тренажёр-гантели/стопка журналов
-        B.box("appl_dark", u0 + 1.15, u0 + 1.45, v0 + 0.30, v0 + 0.40, 0.014, 0.06)
-        B.box("appl_dark", u0 + 1.35, u0 + 1.65, v0 + 0.30, v0 + 0.40, 0.06, 0.115)
+        # грамоты на свободном от окна месте фасадной стены
+        rr = _row(room, "N", 3, 0.24, gap=0.10, pad=0.05, avoid_win=True, prefer="start")
+        for k, (a, b) in enumerate(rr):
+            dz = (k % 2) * 0.12
+            B.box("paper_y", a, b, v1 - 0.035, v1 - 0.015, 1.55 + dz, 1.78 + dz)
+        # кубки на столе/тумбе (или на полу в углу)
+        tr = _top_row(2, 0.14, 0.14, gap=0.08, cross=0.08)
+        if tr:
+            for k, (a, b, c, d2, hz, _w) in enumerate(tr):
+                B.box("gold", a, a + 0.12, c + 0.01, c + 0.13, hz, hz + 0.30)
+                B.box("gold", a - 0.02, a + 0.14, c - 0.01, c + 0.15, hz + 0.30, hz + 0.36)
+        else:
+            bx, bv = u0 + 1.05, v1 - 0.95
+            for k in range(2):
+                B.box("gold", bx + k * 0.22, bx + k * 0.22 + 0.12, bv, bv + 0.12, 0.0, 0.30)
+                B.box("gold", bx + k * 0.22 - 0.02, bx + k * 0.22 + 0.14, bv - 0.02, bv + 0.14, 0.30, 0.36)
+        # гантели на полу под окном
+        gu, gv = u0 + 1.12, v1 - 0.62
+        B.box("appl_dark", gu, gu + 0.30, gv, gv + 0.10, 0.014, 0.06)
+        B.box("appl_dark", gu + 0.20, gu + 0.50, gv, gv + 0.10, 0.06, 0.115)
     elif arch == "zavist":
-        # стена с вырезками/фото и бинокль на подоконнике
-        for k in range(7):
-            pu = u0 + 0.25 + (k % 4) * 0.33
-            pv = v1 - 0.035
-            pz = 1.45 + (k // 4) * 0.30 + (k % 3) * 0.03
-            B.box("paper" if k % 2 else "paper_y", pu, pu + 0.24, pv, v1 - 0.015, pz, pz + 0.28)
-            if k % 2 == 0:
-                B.box("toy_r", pu + 0.05, pu + 0.19, pv - 0.005, pv + 0.006, pz + 0.10, pz + 0.24)
-        B.box("appl_dark", u0 + 0.9, u0 + 1.18, D_OUT - 0.42, D_OUT - 0.32, WIN_SILL + 0.01, WIN_SILL + 0.10)
-        _bottles(B, [(u1 - 0.85, v0 + 0.25), (u1 - 0.72, v0 + 0.30)], rng)
+        # вырезки и фото на свободной стене
+        for side in (("N", "S") if mode == "living" else ("S", "N")):
+            rr = _row(room, side, 4, 0.24, gap=0.09, pad=0.06, avoid_win=(side == "N"), prefer="start")
+            if rr:
+                for k, (a, b) in enumerate(rr):
+                    dz = (k % 2) * 0.05
+                    _wall_item(B, "paper" if k % 2 else "paper_y", room, side, a, b, 1.45 + dz, 1.73 + dz, depth=0.018, lift=0.004)
+                    if k % 2 == 0:
+                        _wall_item(B, "toy_r", room, side, a + 0.05, b - 0.05, 1.54 + dz, 1.68 + dz, depth=0.012, lift=0.022)
+                break
+        # бинокль на подоконнике
+        wc = (room.get("win") or [u0 + w * 0.5])[0]
+        B.box("appl_dark", wc - 0.22, wc + 0.06, D_OUT - 0.42, D_OUT - 0.32, WIN_SILL + 0.01, WIN_SILL + 0.10)
+        B.box("appl_dark", wc - 0.04, wc + 0.02, D_OUT - 0.38, D_OUT - 0.36, WIN_SILL + 0.10, WIN_SILL + 0.16)
+        # недопитые бутылки на столе (или на полу)
+        tr = _top_row(2, 0.07, 0.07, gap=0.10, cross=0.10)
+        if tr:
+            _bottles(B, [(r[0], r[2]) for r in tr], rng, z=tr[0][4])
+        else:
+            fu, fv = _floor_spot()
+            _bottles(B, [(fu, fv), (fu + 0.12, fv + 0.06)], rng)
     elif arch == "chrev":
-        # завалы еды и упаковок
+        # завалы еды и упаковок на полу в глубине комнаты
         for k in range(8):
-            pu = u0 + 0.35 + (k % 4) * 0.45 + rng.uniform(-0.05, 0.05)
-            pv = v0 + 0.25 + (k // 4) * 0.50
+            pu = u0 + 0.75 + rng.uniform(0, max(0.12, min(0.85, w - 1.15)))
+            pv = v0 + 0.95 + rng.uniform(0, max(0.12, min(1.0, d - 1.45)))
             B.box(rng.choice(["food", "food_r", "plastic_w", "food"]), pu, pu + rng.uniform(0.20, 0.34), pv, pv + rng.uniform(0.16, 0.28), 0.012, rng.uniform(0.09, 0.22))
-        _bottles(B, [(u1 - 0.5, v0 + 0.35), (u1 - 0.36, v0 + 0.5), (u1 - 0.7, v0 + 0.45)], rng, ("bottle_c", "bottle_b"))
-        B.box("plastic_w", u0 + 0.75, u0 + 1.05, v0 + 0.55, v0 + 0.85, 0.012, 0.07)
+        tr = _top_row(1, 0.30, 0.24, cross=0.12)
+        if tr:
+            B.box("plastic_w", tr[0][0], tr[0][1], tr[0][2], tr[0][3], tr[0][4], tr[0][4] + 0.06)
+        br = _top_row(3, 0.07, 0.07, gap=0.08, cross=0.10)
+        if br:
+            _bottles(B, [(r[0], r[2]) for r in br[1:]], rng, ("bottle_c", "bottle_b"), z=br[0][4])
+        else:
+            fu, fv = _floor_spot()
+            _bottles(B, [(fu, fv)], rng, ("bottle_c", "bottle_b"))
     elif arch == "blud":
-        # красная ткань, журналы, зеркало
-        B.box("cloth_red", u0 + 0.95, u0 + 1.55, v0 + 0.25, v0 + 0.70, 0.012, 0.04)
+        # красная ткань и журналы на полу, зеркало на свободной стене
+        B.box("cloth_red", u0 + 1.05, u0 + 1.65, v0 + 1.00, v0 + 1.45, 0.012, 0.04)
         for k in range(4):
-            B.box(rng.choice(["toy_r", "paper", "paper_y"]), u0 + 1.0 + k * 0.14, u0 + 1.12 + k * 0.14, v0 + 0.30, v0 + 0.52, 0.04 + k * 0.012, 0.052 + k * 0.012)
-        _mirror_wall(B, u0 + 0.5, v1, 1.45, 2.25, 0.55, 1.45)
+            B.box(rng.choice(["toy_r", "paper", "paper_y"]), u0 + 1.10 + k * 0.14, u0 + 1.22 + k * 0.14, v0 + 1.05, v0 + 1.27, 0.04 + k * 0.012, 0.052 + k * 0.012)
+        for side in ("S", "W", "N", "E"):
+            rr = _row(room, side, 1, 0.55, pad=0.12, avoid_win=(side == "N"), prefer="end",
+                      lo=(v0 + 1.10 if side in ("E", "W") else None), hi=(v1 - 1.75 if side == "E" else (v1 - 0.50 if side == "W" else None)))
+            if rr:
+                _mirror_on(B, room, side, rr[0][0], 1.45, 2.25, rr[0][1] - rr[0][0])
+                break
     elif arch == "gnev":
-        # разгром: перевёрнутый стул, разбитое, тёмное пятно/дыра на стене
-        cu = u0 + 0.8
-        cv = v0 + 0.7
+        # разгром: перевёрнутый стул, дыра в стене, разбитое
+        cu, cv = u0 + 0.80, v0 + 1.05
         B.box("wood_m", cu, cu + 0.44, cv, cv + 0.44, 0.012, 0.06)
         B.box("wood_d", cu + 0.04, cu + 0.08, cv + 0.04, cv + 0.38, 0.06, 0.44)
         B.box("wood_d", cu + 0.36, cu + 0.40, cv + 0.04, cv + 0.38, 0.06, 0.44)
-        B.box("appl_dark", u1 - 0.45, u1 - 0.12, v1 - 0.035, v1 - 0.015, 1.05, 1.42)
-        B.box("appl_dark", u1 - 0.40, u1 - 0.16, v1 - 0.034, v1 - 0.016, 1.55, 1.72)
+        rr = _row(room, "N", 1, 0.45, pad=0.10, avoid_win=True, prefer="end")
+        if rr:
+            a = rr[0][0]
+            _wall_item(B, "appl_dark", room, "N", a, a + 0.30, 1.05, 1.42, depth=0.03)
+            _wall_item(B, "appl_dark", room, "N", a + 0.05, a + 0.25, 1.55, 1.72, depth=0.03)
         for k in range(5):
-            pu = u0 + 0.3 + k * 0.33
+            pu = u0 + 0.30 + k * 0.33
             B.box(rng.choice(["glass", "plastic_w", "glass"]), pu, pu + 0.10, v1 - 0.45, v1 - 0.30, 0.014, 0.03)
-        _bottles(B, [(u0 + 1.3, v0 + 0.3)], rng)
+        _bottles(B, [_floor_spot()], rng)
     elif arch == "alchnost":
-        # коробки, склад, всё подписано
-        hz = _boxes_stack(B, u0 + 0.15, v0 + 0.2, 3, rng)
-        _boxes_stack(B, u1 - 0.65, v0 + 0.2, 2, rng)
-        _boxes_stack(B, u0 + 0.25, v1 - 0.75, 2, rng)
-        if mode == "living":
-            _boxes_stack(B, u1 - 0.75, v1 - 0.8, 2, rng)
-        for k in range(3):
-            B.box("paper", u0 + 0.18 + k * 0.55, u0 + 0.46 + k * 0.55, v0 + 0.2, v0 + 0.215, 0.28, 0.42)
+        # коробки и склад: у левой стены и в свободном месте южной стены
+        wig = any(d0 - v0 < 1.42 for (d0, d1) in room.get("doors", {}).get("W", ()))
+        sv = v0 + (0.42 if wig else 0.86)
+        _boxes_stack(B, u0 + 0.10, sv, 3, rng, max_w=0.50)
+        sp = [] if wig else _spots(room, "S", 0.58, pad=0.12, prefer="start")
+        if sp:
+            a = sp[0][0]
+            if "tv" not in A or abs(a - A["tv"][0]) > 0.70:
+                _boxes_stack(B, a, v0 + 0.06, 2, rng, max_w=0.52)
+        rr = _row(room, "S", 3, 0.22, gap=0.08, pad=0.10, prefer="end", lo=(A["tv"][1] - 0.10 if "tv" in A else None))
+        for k, (a, b) in enumerate(rr):
+            _wall_item(B, "paper", room, "S", a, b, 1.38 + (k % 2) * 0.08, 1.64 + (k % 2) * 0.08, depth=0.014)
     elif arch == "unynie":
-        # пустота, таблетки, дневник, недопитые бутылки; шторы закрыты
-        _table(B, u0 + 0.25, v0 + 0.25, 0.70, 0.45, top_mat="wood_d", leg_mat="wood_d", h=0.58)
+        # пустота, таблетки, дневник, недопитые бутылки
+        wig = any(d0 - v0 < 1.95 for (d0, d1) in room.get("doors", {}).get("W", ()))
+        tu = u0 + (0.82 if wig else 0.30)
+        tv = v0 + 1.05
+        _table(B, tu, tv, 0.70, 0.45, top_mat="wood_d", leg_mat="wood_d", h=0.58)
         for k in range(5):
-            B.box("paper", u0 + 0.30 + (k % 3) * 0.12, u0 + 0.37 + (k % 3) * 0.12, v0 + 0.32 + (k // 3) * 0.14, v0 + 0.40 + (k // 3) * 0.14, 0.60, 0.68)
-        _bottles(B, [(u0 + 0.85, v0 + 0.35), (u0 + 0.97, v0 + 0.45)], rng, ("bottle_c", "bottle_b"))
-        B.box("paper", u0 + 0.30, u0 + 0.52, v0 + 0.45, v0 + 0.62, 0.60, 0.612)
+            B.box("paper", tu + 0.06 + (k % 3) * 0.12, tu + 0.13 + (k % 3) * 0.12, tv + 0.07 + (k // 3) * 0.14, tv + 0.15 + (k // 3) * 0.14, 0.60, 0.68)
+        _bottles(B, [(tu + 0.06, tv + 0.19), (tu + 0.18, tv + 0.25)], rng, ("bottle_c", "bottle_b"), z=0.58)
+        B.box("paper", tu + 0.06, tu + 0.28, tv + 0.27, tv + 0.37, 0.60, 0.612)
     elif arch == "babushka":
-        # иконы в углу, лампадка, герань, ковёр, сервант с посудой
-        _icons(B, u1 - 0.55, v1, 1.55, 2.45, u0, u1, v0, v1, rng)
+        _icons_try(B, room, rng, 1.55, False)
         _plant(B, u0 + 0.35, v1 - 0.30, rng, flowers=True)
         _plant(B, u0 + 0.60, v1 - 0.32, rng, flowers=True)
+        # банки на подоконнике
+        wc = (room.get("win") or [u0 + w * 0.5])[0]
         for k in range(4):
-            B.box(rng.choice(["plastic_w", "paper", "enamel"]), u0 + 0.9 + k * 0.18, u0 + 1.04 + k * 0.18, v1 - 0.24, v1 - 0.10, 0.50, 0.62)
-        if mode == "living":
-            B.box("blanket_w", u0 + 0.25, u0 + 0.70, v0 + d - 2.15, v0 + d - 1.35, 0.46, 0.56)
+            B.box(rng.choice(["plastic_w", "paper", "enamel"]), wc - 0.45 + k * 0.18, wc - 0.31 + k * 0.18, D_OUT - 0.42, D_OUT - 0.28, WIN_SILL, WIN_SILL + 0.12)
+        if "sofa" in A:
+            s = A["sofa"]
+            B.box("blanket_w", u0 + 0.25, u0 + 0.78, s[2] + 0.28, s[2] + 1.02, 0.46, 0.56)
     elif arch == "family":
-        # игрушки, детские рисунки, разбросанные вещи
         for k in range(6):
-            pu = u0 + 0.3 + rng.uniform(0, max(0.2, w - 1.0))
-            pv = v0 + 0.3 + rng.uniform(0, max(0.2, d - 1.0))
+            pu = u0 + 0.75 + rng.uniform(0, max(0.2, w - 1.2))
+            pv = v0 + 0.95 + rng.uniform(0, max(0.2, d - 1.5))
             B.box(rng.choice(["toy_r", "toy_b", "toy_y", "plastic_w"]), pu, pu + rng.uniform(0.10, 0.22), pv, pv + rng.uniform(0.10, 0.20), 0.014, rng.uniform(0.06, 0.16))
-        for k in range(4):
-            B.box("paper", u0 + 0.25 + k * 0.32, u0 + 0.50 + k * 0.32, v1 - 0.035, v1 - 0.015, 1.30 + (k % 2) * 0.08, 1.58 + (k % 2) * 0.08)
+        for side in ("N", "S"):
+            rr = _row(room, side, 4, 0.25, gap=0.07, pad=0.06, avoid_win=(side == "N"), prefer="start")
+            if rr:
+                for k, (a, b) in enumerate(rr):
+                    dz = (k % 2) * 0.08
+                    _wall_item(B, "paper", room, side, a, b, 1.30 + dz, 1.58 + dz, depth=0.016, lift=0.004)
+                break
     elif arch == "alkash":
-        # бутылки, грязная посуда, продавленный диван/старый ТВ
-        pts = [(u0 + 0.55 + rng.uniform(0, max(0.1, w - 1.2)), v0 + 0.25 + rng.uniform(0, max(0.1, d - 0.8))) for _ in range(5)]
+        pts = [(u0 + 0.75 + rng.uniform(0, max(0.1, min(0.9, w - 1.2))), v0 + 0.90 + rng.uniform(0, max(0.1, min(1.0, d - 1.4)))) for _ in range(4)]
         _bottles(B, pts, rng)
+        tr = _top_row(2, 0.07, 0.07, gap=0.09, cross=0.10)
+        if tr:
+            _bottles(B, [(r[0], r[2]) for r in tr], rng, z=tr[0][4])
         for k in range(3):
-            pu = u0 + 0.45 + k * 0.22
-            B.box("glass", pu, pu + 0.12, v0 + 0.30, v0 + 0.42, 0.014, 0.10)
-        B.box("paper", u0 + 0.8, u0 + 1.1, v0 + 0.28, v0 + 0.44, 0.014, 0.10)
+            pu = u0 + 0.80 + k * 0.22
+            pv = v0 + 0.92
+            B.box("glass", pu, pu + 0.12, pv, pv + 0.14, 0.014, 0.10)
+        B.box("paper", u0 + 1.05, u0 + 1.35, v0 + 1.05, v0 + 1.21, 0.014, 0.10)
     elif arch == "student":
-        # книги/конспекты, коробки, ноутбук/ПК на столе
-        _books_pile(B, u0 + 0.9, v0 + 0.25, rng.randint(3, 6), rng)
-        _boxes_stack(B, u1 - 0.65, v0 + 0.20, 2, rng)
-        B.box("appl_dark", u0 + 1.15, u0 + 1.60, v0 + 0.32, v0 + 0.50, 0.62, 0.65)
-        B.box("tv_screen", u0 + 1.20, u0 + 1.55, v0 + 0.50, v0 + 0.512, 0.67, 0.90)
-        for k in range(3):
-            B.box("paper", u0 + 0.35 + k * 0.12, u0 + 0.50 + k * 0.12, v0 + 0.5, v0 + 0.75, 0.60, 0.615)
+        _books_pile(B, u0 + 0.95, v0 + 1.10, rng.randint(3, 6), rng)
+        sp = _spots(room, "S", 0.58, pad=0.12, prefer="start")
+        if sp:
+            a = sp[0][0]
+            if "tv" not in A or abs(a - A["tv"][0]) > 0.70:
+                _boxes_stack(B, a, v0 + 0.06, 2, rng, max_w=0.55)
+        if "desk" in A:
+            mr = _top_row(1, 0.30, 0.07, cross=0.06)
+            if mr:
+                a, b, c, d2, hz, wall = mr[0]
+                B.box("appl_dark", a, b, c, d2, hz, hz + 0.30)
+                if wall == "E":
+                    B.box("tv_screen", a - 0.004, a + 0.004, c + 0.01, d2 - 0.01, hz + 0.05, hz + 0.27)
+                else:
+                    B.box("tv_screen", b - 0.004, b + 0.004, c + 0.01, d2 - 0.01, hz + 0.05, hz + 0.27)
+            kr = _top_row(1, 0.28, 0.14, cross=0.17)
+            if kr:
+                a, b, c, d2, hz, wall = kr[0]
+                B.box("appl_dark", a, b, c, d2, hz, hz + 0.03)
+            pr = _top_row(1, 0.18, 0.20, cross=0.17, start=0.54)
+            if pr:
+                a, b, c, d2, hz, wall = pr[0]
+                B.box("paper", a, b, c, d2, hz, hz + 0.012)
     elif arch == "svyashch":
-        _icons(B, u1 - 0.60, v1, 1.45, 2.55, u0, u1, v0, v1, rng, bigger=True)
-        _shelf(B, u0 + 0.12, v0 + 0.10, min(1.3, w - 0.4), 1.9, 0.30, "wood_d", rng, books=True)
-        B.box("cloth_red", u0 + 0.9, u0 + 1.5, v0 + 0.3, v0 + 0.7, 0.012, 0.04)
+        _icons_try(B, room, rng, 1.45, True)
+        sp = _spots(room, "S", 1.10, pad=0.12, prefer="start", margin=0.05)
+        if sp:
+            a = sp[0][0]
+            if "tv" not in A or (a + 1.10 < A["tv"][0] - 0.06):
+                _shelf(B, a, v0 + 0.05, 1.10, 1.9, 0.30, "wood_d", rng, books=True)
+        B.box("cloth_red", u0 + 1.05, u0 + 1.65, v0 + 1.00, v0 + 1.40, 0.012, 0.04)
     elif arch == "sluzh":
-        # аккуратный быт: сервант с посудой, часы, книги, цветок
         _plant(B, u0 + 0.35, v1 - 0.30, rng)
-        _shelf(B, u0 + 0.12, v0 + 0.10, min(1.1, w - 1.6), 1.75, 0.28, "wood_m", rng, books=True)
-        for k in range(4):
-            B.box(rng.choice(["plastic_w", "paper_y", "enamel"]), u0 + 0.9 + k * 0.16, u0 + 1.03 + k * 0.16, v0 + 0.25, v0 + 0.38, 0.52, 0.64)
+        sp = _spots(room, "S", 1.05, pad=0.12, prefer="start", margin=0.05)
+        if sp:
+            a = sp[0][0]
+            if "tv" not in A or (a + 1.05 < A["tv"][0] - 0.06):
+                _shelf(B, a, v0 + 0.05, 1.05, 1.75, 0.28, "wood_m", rng, books=True)
+        for (a, b, c, d2, hz, _w) in _top_row(4, 0.13, 0.13, gap=0.03, cross=0.12):
+            B.box(rng.choice(["plastic_w", "paper_y", "enamel"]), a, b, c, d2, hz, hz + 0.12)
     elif arch == "sovet":
-        # советский инженер: чертежи, стеллаж, радиоприёмник
-        _shelf(B, u0 + 0.12, v0 + 0.10, min(1.35, w - 0.4), 1.9, 0.30, "wood_m", rng, books=True)
-        B.box("appl_dark", u0 + 1.0, u0 + 1.38, v0 + 0.30, v0 + 0.46, 0.62, 0.78)
-        B.box("plastic_w", u0 + 1.06, u0 + 1.32, v0 + 0.46, v0 + 0.472, 0.66, 0.74)
-        B.box("paper", u0 + 0.35, u0 + 0.85, v0 + 0.40, v0 + 0.68, 0.60, 0.612)
+        sp = _spots(room, "S", 1.15, pad=0.12, prefer="start", margin=0.05)
+        if sp:
+            a = sp[0][0]
+            if "tv" not in A or (a + 1.15 < A["tv"][0] - 0.06):
+                _shelf(B, a, v0 + 0.05, 1.15, 1.9, 0.30, "wood_m", rng, books=True)
+        rr = _top_row(1, 0.36, 0.16, cross=0.08)
+        if rr:
+            a, b, c, d2, hz, wall = rr[0]
+            B.box("appl_dark", a, b, c, d2, hz, hz + 0.16)
+            if wall == "E":
+                B.box("plastic_w", a - 0.008, a + 0.002, c + 0.04, d2 - 0.04, hz + 0.04, hz + 0.12)
+            elif wall == "W":
+                B.box("plastic_w", b - 0.002, b + 0.008, c + 0.04, d2 - 0.04, hz + 0.04, hz + 0.12)
+            else:
+                B.box("plastic_w", a + 0.04, b - 0.04, c - 0.008, c + 0.002, hz + 0.04, hz + 0.12)
+        B.box("paper", u0 + 0.95, u0 + 1.45, v0 + 1.05, v0 + 1.33, 0.014, 0.026)
     elif arch == "odinokiy":
-        _shelf(B, u0 + 0.12, v0 + 0.10, min(1.0, w - 1.6), 1.7, 0.28, "wood_d", rng, books=True)
-        B.box("paper", u0 + 0.95, u0 + 1.2, v0 + 0.35, v0 + 0.52, 0.014, 0.10)
+        sp = _spots(room, "S", 0.95, pad=0.12, prefer="start", margin=0.05)
+        if sp:
+            a = sp[0][0]
+            if "tv" not in A or (a + 0.95 < A["tv"][0] - 0.06):
+                _shelf(B, a, v0 + 0.05, 0.95, 1.7, 0.28, "wood_d", rng, books=True)
+        B.box("paper", u0 + 1.05, u0 + 1.30, v0 + 1.05, v0 + 1.22, 0.014, 0.10)
     elif arch == "gg":
         pass
-
-    # общие мелочи на полу: тапки, газеты (если не разгром)
-    if arch not in ("gnev", "unynie") and rng.random() < 0.6 and w > 2.6:
-        B.box("paper", u0 + w * 0.5, u0 + w * 0.5 + 0.28, v0 + 0.22, v0 + 0.42, 0.014, 0.025)
-
-
-def _mirror_wall(B, u, v, z0, z1, w, d=0.03):
-    B.box("wood_d", u - 0.04, u + w + 0.04, v - 0.05, v, z0 - 0.04, z1 + 0.04)
-    B.box("mirror", u, u + w, v - 0.064, v - 0.05, z0, z1)
+    # общие мелочи на полу: газеты (если не разгром)
+    if arch not in ("gnev", "unynie", "chrev", "alkash", "family", "student") and rng.random() < 0.6 and w > 2.6:
+        B.box("paper", u0 + 1.05, u0 + 1.33, v0 + 1.02, v0 + 1.22, 0.014, 0.025)
 
 
-def _icons(B, u, v, z0, z1, u0, u1, v0, v1, rng, bigger=False):
-    # полка-уголок с иконами у фасадной стены
-    B.box("wood_d", u - 0.35, u + 0.35, v - 0.08, v, z0 - 0.05, z0)
+def _icons(B, room, side, a, z0, rng, bigger=False):
+    """Полка-уголок с иконами и лампадкой на стене side (a — начало вдоль стены, ширина 0.72)."""
+    W = 0.72
+    _wall_item(B, "wood_d", room, side, a, a + W, z0 - 0.05, z0, depth=0.09)
     n = 3 if bigger else 2
     for k in range(n):
-        iu = u - 0.32 + k * 0.24
-        B.box("icon", iu, iu + 0.20, v - 0.06, v - 0.03, z0, z0 + (0.34 if k == 0 else 0.28))
-        B.box("icon_face", iu + 0.04, iu + 0.16, v - 0.068, v - 0.06, z0 + 0.07, z0 + 0.24)
-        B.box("gold", iu - 0.01, iu + 0.21, v - 0.072, v - 0.066, z0 + 0.25, z0 + 0.29)
+        ia = a + 0.04 + k * 0.24
+        _wall_item(B, "icon", room, side, ia, ia + 0.20, z0, z0 + (0.34 if k == 0 else 0.28), depth=0.05, lift=0.02)
+        _wall_item(B, "icon_face", room, side, ia + 0.04, ia + 0.16, z0 + 0.07, z0 + 0.24, depth=0.012, lift=0.055)
+        _wall_item(B, "gold", room, side, ia - 0.01, ia + 0.21, z0 + 0.25, z0 + 0.29, depth=0.012, lift=0.06)
     # лампадка
-    B.box("gold", u - 0.04, u + 0.04, v - 0.18, v - 0.08, z0 + 0.08, z0 + 0.20)
-    B.box("lamp_w", u - 0.025, u + 0.025, v - 0.16, v - 0.095, z0 + 0.20, z0 + 0.27)
+    _wall_item(B, "gold", room, side, a + 0.41, a + 0.49, z0 + 0.08, z0 + 0.20, depth=0.10, lift=0.08)
+    _wall_item(B, "lamp_w", room, side, a + 0.425, a + 0.475, z0 + 0.20, z0 + 0.27, depth=0.055, lift=0.095)
+
+
+def _icons_try(B, room, rng, z0=1.55, bigger=False):
+    """Иконы: фасадная стена (не на окне), иначе боковая в углу у окна, иначе южная."""
+    for side in ("N", "E", "W", "S"):
+        if side == "N":
+            sp = _spots(room, side, 0.72, pad=0.06, avoid_win=True, prefer="end")
+            if sp:
+                _icons(B, room, side, sp[-1][0], z0, rng, bigger)
+                return True
+        elif side in ("E", "W"):
+            sp = _spots(room, side, 0.72, pad=0.06, prefer="end", lo=room["v0"] + 0.10, hi=room["v1"] - 1.75)
+            if sp:
+                _icons(B, room, side, sp[-1][0], z0, rng, bigger)
+                return True
+        else:
+            sp = _spots(room, side, 0.72, pad=0.08, prefer="end")
+            if sp:
+                _icons(B, room, side, sp[-1][0], z0, rng, bigger)
+                return True
+    return False
+
+
+# ============================ КУХНЯ ============================
+def _k_line(B, room, side, a):
+    """Плита + мойка + навесной шкафчик вдоль стены side ("W" — от u0, "S" — от v0); длина 1.24."""
+    u0, u1, v0, v1 = room["u0"], room["u1"], room["v0"], room["v1"]
+    if side == "W":
+        # плита
+        B.box("enamel", u0 + 0.06, u0 + 0.66, a, a + 0.60, 0.0, 0.85)
+        B.box("metal", u0 + 0.06, u0 + 0.66, a, a + 0.60, 0.85, 0.87)
+        for (du, dv) in ((0.10, 0.10), (0.36, 0.10), (0.10, 0.34), (0.36, 0.34)):
+            B.box("appl_dark", u0 + 0.06 + du, u0 + 0.06 + du + 0.15, a + dv, a + dv + 0.15, 0.87, 0.885)
+        B.box("appl_dark", u0 + 0.66, u0 + 0.675, a + 0.08, a + 0.52, 0.20, 0.66)
+        B.box("chrome", u0 + 0.675, u0 + 0.69, a + 0.10, a + 0.50, 0.70, 0.73)
+        # мойка
+        sa = a + 0.68
+        B.box("enamel", u0 + 0.06, u0 + 0.62, sa, sa + 0.52, 0.0, 0.82)
+        B.box("chrome", u0 + 0.06, u0 + 0.64, sa, sa + 0.52, 0.82, 0.85)
+        B.box("metal", u0 + 0.14, u0 + 0.56, sa + 0.08, sa + 0.44, 0.82, 0.845)
+        B.box("chrome", u0 + 0.10, u0 + 0.14, sa + 0.24, sa + 0.28, 0.85, 1.03)
+        B.box("chrome", u0 + 0.14, u0 + 0.26, sa + 0.24, sa + 0.28, 1.00, 1.04)
+        # навесной шкафчик
+        B.box("wood_m", u0 + 0.02, u0 + 0.38, a - 0.02, a + 1.24, 1.50, 2.10)
+        B.box("wood_d", u0 + 0.38, u0 + 0.39, a, a + 1.22, 1.78, 1.80)
+        # кастрюли/чайник
+        B.box("chrome", u0 + 0.12, u0 + 0.30, a + 0.12, a + 0.30, 0.885, 1.00)
+        B.box("enamel", u0 + 0.36, u0 + 0.50, a + 0.32, a + 0.46, 0.885, 1.03)
+    else:
+        _stove(B, u0 + a, v0 + 0.06)
+        _kitchen_sink(B, u0 + a + 0.68, v0 + 0.06)
+        B.box("wood_m", u0 + a - 0.02, u0 + a + 1.25, v0 + 0.02, v0 + 0.36, 1.50, 2.10)
+        B.box("wood_d", u0 + a, u0 + a + 1.22, v0 + 0.36, v0 + 0.37, 1.78, 1.80)
+        B.box("chrome", u0 + a + 0.16, u0 + a + 0.34, v0 + 0.16, v0 + 0.34, 0.885, 1.00)
+        B.box("enamel", u0 + a + 0.40, u0 + a + 0.54, v0 + 0.38, v0 + 0.52, 0.885, 1.03)
 
 
 def _furnish_kitchen(B, ap, room, rng, arch, style):
     u0, u1, v0, v1 = room["u0"], room["u1"], room["v0"], room["v1"]
     w = u1 - u0
     d = v1 - v0
-    # плита и мойка у стены v0 (короткая сторона), холодильник у другой стены
-    _stove(B, u0 + 0.10, v0 + 0.10)
-    _kitchen_sink(B, u0 + 0.78, v0 + 0.10)
-    # навесные шкафчики над мойкой/плитой
-    B.box("wood_m", u0 + 0.10, u0 + 1.35, v0 + 0.02, v0 + 0.36, 1.50, 2.10)
-    B.box("wood_d", u0 + 0.11, u0 + 1.34, v0 + 0.36, v0 + 0.37, 1.78, 1.80)
-    # холодильник в углу у противоположной стены
-    fz = u1 - 0.68
-    _fridge(B, fz, v0 + 0.08)
-    # стол и табуретки в центре/у окна нет окна — в глубине
-    tw = min(1.0, w - 0.5)
-    tu = u0 + 0.35
-    tv = v1 - 0.95
-    if tv < v0 + 0.85:
-        tv = v0 + 0.95
-    _table(B, tu, tv, tw, 0.62, top_mat=rng.choice(["wood_m", "wood_l"]), leg_mat="wood_d", h=0.75)
-    _stool(B, tu + 0.05, tv - 0.42)
-    _stool(B, tu + tw - 0.42, tv - 0.42)
-    # скатерть/клеёнка
-    if rng.random() < 0.6:
-        B.box(rng.choice(["cloth_red", "cloth_beige", "plastic_w"]), tu + 0.02, tu + tw - 0.02, tv + 0.02, tv + 0.60, 0.75, 0.758)
+    A = {}
+    # линия плита+мойка: вдоль левой стены, если у её начала нет двери; иначе вдоль южной стены
+    lo_v = v0 + 0.10
+    if any(a0 < u0 + 0.74 and a1 > u0 - 0.05 for (a0, a1) in room.get("doors", {}).get("S", ())):
+        lo_v = v0 + 0.76      # дверь в южной стене у левого угла (Т3): отступаем от проёма
+    wfree = [s for s in _free(room, "W", pad=0.06, lo=lo_v) if s[1] - s[0] >= 1.26 and s[0] <= v0 + 1.25]
+    if wfree:
+        a = wfree[0][0] + 0.02
+        _k_line(B, room, "W", a)
+        A["line"] = ("W", a, a + 1.24)
+        # холодильник в углу у фасада и восточной стены (вне двери)
+        fu, fv = u1 - 0.66, v1 - 0.66
+        if d >= 2.9:
+            tu, tv = u0 + 0.90, v0 + 2.62
+            st1, st2 = (u0 + 0.95, v0 + 2.12), (u0 + 1.40, v0 + 2.12)
+        else:
+            tu, tv = u0 + 1.27, v0 + 0.92
+            st1, st2 = (u0 + 1.30, v0 + 0.44), (u0 + 1.74, v0 + 0.44)
+    else:
+        a = 0.10
+        _k_line(B, room, "S", a)
+        A["line"] = ("S", a, a + 1.24)
+        fu, fv = u0 + 0.04, v1 - 0.66
+        tw = min(0.95, w - 0.5)
+        tu, tv = u1 - 0.15 - tw, v0 + 2.62
+        st1, st2 = (tu + 0.05, v0 + 2.20), (tu + tw - 0.42, v0 + 2.20)
+    _fridge(B, fu, fv, "fridge", "u", 0.62)
+    A["fridge"] = (fu, fu + 0.62, fv, fv + 0.62)
+    # стол и табуретки
+    if tu + 0.80 <= u1 - 0.06 and tv + 0.50 <= v1 - 0.06:
+        _table(B, tu, tv, 0.85, 0.50, top_mat=rng.choice(["wood_m", "wood_l"]), leg_mat="wood_d", h=0.75)
+        A["table"] = (tu, tu + 0.85, tv, tv + 0.50, 0.75)
+        if rng.random() < 0.6:
+            B.box(rng.choice(["cloth_red", "cloth_beige", "plastic_w"]), tu + 0.02, tu + 0.83, tv + 0.02, tv + 0.48, 0.75, 0.758)
+        for (su, sv) in (st1, st2):
+            if su >= u0 + 0.02 and su + 0.36 <= u1 - 0.02 and sv >= v0 + 0.02 and sv + 0.36 <= v1 - 0.02:
+                _stool(B, su, sv)
     _ceiling_lamp(B, room, "lamp_off" if arch == "unynie" and rng.random() < 0.5 else "lamp_w")
-    _radiator_room(B, u0 + 0.2 if w > 1.8 else u0 + 0.05, v0 + 0.02, 3, "u")
+    # радиатор у восточной стены в южном углу (линия плиты — у западной/южной стены)
+    _radiator_room(B, u1 - 0.12, v0 + 0.10, 3, "v")
 
-    # посуда/кастрюли на столе и полке
-    for k in range(rng.randint(2, 4)):
-        pu = tu + 0.12 + k * 0.16
-        B.box(rng.choice(["plastic_w", "enamel", "chrome"]), pu, pu + 0.12, tv + 0.14 + (k % 2) * 0.14, tv + 0.28 + (k % 2) * 0.14, 0.758, 0.85 + (k % 3) * 0.03)
-    # кастрюли/чайник на плите
-    B.box("chrome", u0 + 0.16, u0 + 0.34, v0 + 0.16, v0 + 0.34, 0.885, 1.00)
-    B.box("enamel", u0 + 0.40, u0 + 0.54, v0 + 0.38, v0 + 0.52, 0.885, 1.03)
+    # посуда/кастрюли на столе, тарелки на полке
+    top = A.get("table")
+    if top:
+        for k in range(rng.randint(2, 4)):
+            pu = top[0] + 0.12 + k * 0.16
+            B.box(rng.choice(["plastic_w", "enamel", "chrome"]), pu, pu + 0.12, top[2] + 0.14 + (k % 2) * 0.14, top[2] + 0.28 + (k % 2) * 0.14, top[4], top[4] + 0.09 + (k % 3) * 0.03)
 
     if arch == "chrev":
-        # горы еды, пакеты, коробки, забитый стол
-        for k in range(10):
-            pu = u0 + 0.15 + rng.uniform(0, max(0.1, w - 0.45))
-            pv = v0 + 0.15 + rng.uniform(0, max(0.1, d - 0.45))
+        for k in range(8):
+            pu = u0 + 0.70 + rng.uniform(0, max(0.1, min(0.8, w - 1.15)))
+            pv = v0 + 0.72 + rng.uniform(0, max(0.1, min(0.9, d - 1.4)))
+            if "table" in A and top and top[0] - 0.1 < pu < top[1] and top[2] - 0.1 < pv < top[3]:
+                continue
             B.box(rng.choice(["food", "food_r", "cardboard", "plastic_w"]), pu, pu + rng.uniform(0.14, 0.30), pv, pv + rng.uniform(0.12, 0.26), 0.014, rng.uniform(0.07, 0.20))
-        _bottles(B, [(u0 + 0.45, v1 - 0.30), (u0 + 0.62, v1 - 0.38), (u1 - 0.3, v1 - 0.35), (u1 - 0.45, v0 + 0.85)], rng, ("bottle_c", "bottle_b", "food_r"))
+        if top:
+            _bottles(B, [(top[0] + 0.62, top[2] + 0.08), (top[0] + 0.72, top[2] + 0.24)], rng, ("bottle_c", "bottle_b"), z=top[4])
+        _bottles(B, [(u0 + 0.72, v1 - 0.85), (u0 + 0.86, v1 - 0.80)], rng, ("bottle_c", "bottle_b"))
     elif arch == "alkash":
-        _bottles(B, [(u0 + 0.30 + k * 0.13, v1 - 0.35) for k in range(4)], rng)
-        B.box("glass", u0 + 0.75, u0 + 0.88, v1 - 0.42, v1 - 0.30, 0.014, 0.11)
+        if top:
+            _bottles(B, [(top[0] + 0.12, top[2] + 0.10), (top[0] + 0.26, top[2] + 0.24), (top[0] + 0.58, top[2] + 0.12)], rng, z=top[4])
+        _bottles(B, [(u0 + 0.72, v0 + 0.80), (u0 + 0.84, v0 + 0.92), (u0 + 0.72, v0 + 1.02)], rng)
+        B.box("glass", u0 + 0.95, u0 + 1.08, v0 + 0.84, v0 + 0.96, 0.014, 0.11)
     elif arch in ("babushka", "sovet", "sluzh"):
-        # банки с крупами на полке, коробка с крупой
-        for k in range(5):
-            B.box(rng.choice(["plastic_w", "paper_y", "food"]), u0 + 0.12 + k * 0.12, u0 + 0.21 + k * 0.12, v0 + 0.05, v0 + 0.15, 2.12, 2.30)
+        # банки с крупами на шкафчике/столе
+        if top:
+            for k in range(5):
+                bb = rng.choice(["plastic_w", "paper_y", "food"])
+                pu = top[0] + 0.08 + k * 0.13
+                B.box(bb, pu, pu + 0.10, top[2] + 0.30, top[2] + 0.42, top[4], top[4] + 0.15)
     elif arch == "unynie":
-        _bottles(B, [(u0 + 0.4, v0 + 0.8)], rng, ("bottle_c",))
-        B.box("paper", u0 + 0.9, u0 + 1.15, v1 - 0.4, v1 - 0.2, 0.014, 0.03)
+        _bottles(B, [(u0 + 0.75, v0 + 0.85)], rng, ("bottle_c",))
+        B.box("paper", u0 + 0.9, u0 + 1.15, v0 + 1.0, v0 + 1.2, 0.014, 0.03)
     elif arch == "family":
         for k in range(4):
-            B.box(rng.choice(["toy_r", "toy_y", "plastic_w"]), u0 + 0.1 + k * 0.12, u0 + 0.2 + k * 0.12, v1 - 0.28, v1 - 0.16, 0.014, 0.10)
+            B.box(rng.choice(["toy_r", "toy_y", "plastic_w"]), u0 + 0.72 + k * 0.12, u0 + 0.82 + k * 0.12, v0 + 0.86, v0 + 0.98, 0.014, 0.10)
     elif arch == "gnev":
-        B.box("enamel", u0 + 0.55, u0 + 0.75, v0 + 0.55, v0 + 0.72, 0.014, 0.08)
-        _bottles(B, [(u0 + 0.85, v0 + 0.62)], rng)
-    # банка/бутылка на подоконнике? кухня без окна — нет
+        B.box("enamel", u0 + 0.75, u0 + 0.95, v0 + 0.85, v0 + 1.02, 0.014, 0.08)
+        _bottles(B, [(u0 + 1.05, v0 + 0.90)], rng)
+
+
+# ============================ САНУЗЕЛ ============================
+def _basin(B, u, v, side):
+    """Раковина-тумба у стены side (для "S" u — левый край, v — координата стены; для "W"/"E" v — начало вдоль стены)."""
+    if side == "S":
+        B.box("enamel", u, u + 0.42, v, v + 0.34, 0.0, 0.80)
+        B.box("enamel", u - 0.02, u + 0.44, v, v + 0.36, 0.80, 0.86)
+        B.box("chrome", u + 0.18, u + 0.22, v + 0.02, v + 0.06, 0.86, 1.02)
+    elif side == "W":
+        B.box("enamel", u, u + 0.34, v, v + 0.42, 0.0, 0.80)
+        B.box("enamel", u, u + 0.36, v - 0.02, v + 0.44, 0.80, 0.86)
+        B.box("chrome", u + 0.02, u + 0.06, v + 0.18, v + 0.22, 0.86, 1.02)
+    else:
+        B.box("enamel", u - 0.34, u, v, v + 0.42, 0.0, 0.80)
+        B.box("enamel", u - 0.36, u, v - 0.02, v + 0.44, 0.80, 0.86)
+        B.box("chrome", u - 0.06, u - 0.02, v + 0.18, v + 0.22, 0.86, 1.02)
+
+
+def _toilet_v(B, u0, v_wall, direction=1):
+    """Унитаз у стены v_wall: direction=+1 — бачок у v_wall, чаша в +v; -1 — чаша в -v."""
+    if direction > 0:
+        B.box("enamel", u0, u0 + 0.38, v_wall + 0.12, v_wall + 0.50, 0.0, 0.42)
+        B.box("enamel", u0 + 0.03, u0 + 0.35, v_wall + 0.14, v_wall + 0.54, 0.42, 0.46)
+        B.box("enamel", u0 + 0.04, u0 + 0.34, v_wall, v_wall + 0.14, 0.42, 0.84)
+    else:
+        B.box("enamel", u0, u0 + 0.38, v_wall - 0.50, v_wall - 0.12, 0.0, 0.42)
+        B.box("enamel", u0 + 0.03, u0 + 0.35, v_wall - 0.54, v_wall - 0.14, 0.42, 0.46)
+        B.box("enamel", u0 + 0.04, u0 + 0.34, v_wall - 0.14, v_wall, 0.42, 0.84)
+
+
+def _toilet_u(B, u_wall, v0, side=1):
+    """Унитаз у боковой стены u_wall: side=+1 — бачок у W-стены (u_wall), чаша в +u; -1 — у E-стены, чаша в -u."""
+    if side > 0:
+        B.box("enamel", u_wall + 0.12, u_wall + 0.50, v0, v0 + 0.38, 0.0, 0.42)
+        B.box("enamel", u_wall + 0.14, u_wall + 0.54, v0 + 0.03, v0 + 0.35, 0.42, 0.46)
+        B.box("enamel", u_wall, u_wall + 0.14, v0 + 0.04, v0 + 0.34, 0.42, 0.84)
+    else:
+        B.box("enamel", u_wall - 0.50, u_wall - 0.12, v0, v0 + 0.38, 0.0, 0.42)
+        B.box("enamel", u_wall - 0.54, u_wall - 0.14, v0 + 0.03, v0 + 0.35, 0.42, 0.46)
+        B.box("enamel", u_wall - 0.14, u_wall, v0 + 0.04, v0 + 0.34, 0.42, 0.84)
 
 
 def _furnish_bath(B, ap, room, rng, arch, style):
     u0, u1, v0, v1 = room["u0"], room["u1"], room["v0"], room["v1"]
     w = u1 - u0
-    # ванна вдоль дальней стены
-    if v1 - v0 > 1.2:
-        if w >= 1.55:
-            _bath(B, u0 + 0.06, v1 - 0.78, "u")
-            _toilet(B, u1 - 0.45, v0 + 0.10)
-            # раковина у стены
-            B.box("enamel", u0 + 0.05, u0 + 0.42, v0 + 0.05, v0 + 0.36, 0.0, 0.80)
-            B.box("enamel", u0 + 0.06, u0 + 0.42, v0 + 0.06, v0 + 0.38, 0.80, 0.86)
-            B.box("chrome", u0 + 0.20, u0 + 0.24, v0 + 0.04, v0 + 0.08, 0.86, 1.02)
-            _mirror_wall(B, u0 + 0.06, v0 + 0.0, 1.15, 1.62, 0.32)
-            # зеркало на стене v0? развернём на стене u0+... (плоскость XZ): отдельный бокс
-            B.box("mirror", u0 + 0.02, u0 + 0.04, v0 + 0.08, v0 + 0.40, 1.15, 1.62)
-            # полотенце/стиральная машина
-            if rng.random() < 0.5 and w > 1.9:
-                B.box("enamel", u1 - 0.48, u1 - 0.08, v1 - 0.55, v1 - 0.15, 0.0, 0.85)
-        else:
-            _bath(B, u0 + 0.04, v1 - 0.78, "u")
-            _toilet(B, u1 - 0.42, v0 + 0.10)
+    d = v1 - v0
+    A = {}
+    if w >= 2.0:
+        # T1/T2: широкая неглубокая, дверь в стене W
+        blen = 1.68
+        bx = u1 - 0.10 - blen
+        _bath(B, bx, v1 - 0.80, "u", length=blen)
+        A["tub"] = (bx, bx + blen, v1 - 0.80, v1 - 0.06, 0.56)
+        _toilet_v(B, u1 - 0.46, v0 + 0.08, +1)
+        _basin(B, u0 + 0.85, v0 + 0.06, "S")
+        _mirror_on(B, room, "S", u0 + 0.86, 1.15, 1.62, 0.40)
+        towel = ("S", u0 + 0.45, u0 + 0.80)
+    elif room["doors"].get("N"):
+        # T4/T5: дверь в стене v1, ванна поперёк у v0
+        blen = w - 0.12
+        _bath(B, u0 + 0.06, v0 + 0.06, "u", length=blen)
+        A["tub"] = (u0 + 0.06, u0 + 0.06 + blen, v0 + 0.06, v0 + 0.80, 0.56)
+        _toilet_u(B, u0, v0 + 0.88, +1)
+        _basin(B, u1, v0 + 0.88, "E")
+        _mirror_on(B, room, "E", v0 + 0.90, 1.15, 1.62, 0.40)
+        towel = ("W", v0 + 0.90, v0 + 1.25)
     else:
-        _bath(B, u0 + 0.04, v1 - 0.78, "u")
+        # T3: дверь в стене v0, ванна поперёк у v1
+        blen = w - 0.12
+        _bath(B, u0 + 0.06, v1 - 0.80, "u", length=blen)
+        A["tub"] = (u0 + 0.06, u0 + 0.06 + blen, v1 - 0.80, v1 - 0.06, 0.56)
+        _toilet_u(B, u1, v0 + 0.82, -1)
+        _basin(B, u0, v0 + 0.82, "W")
+        _mirror_on(B, room, "W", v0 + 0.84, 1.15, 1.62, 0.40)
+        towel = ("N", u0 + 0.30, u0 + 0.66)
     _ceiling_lamp(B, room, "lamp_off" if arch == "unynie" and rng.random() < 0.5 else "lamp_c")
-    B.box("cloth_red" if rng.random() < 0.5 else "cloth_beige", u0 + 0.5, u0 + 0.9, v0 + 0.02, v0 + 0.05, 0.9, 1.35)
+    # полотенце на стене
+    ts, ta, tb = towel
+    _wall_item(B, "cloth_red" if rng.random() < 0.5 else "cloth_beige", room, ts, ta, tb, 0.95, 1.38, depth=0.035)
     if arch == "gnev":
-        B.box("glass", u0 + 0.3, u0 + 0.45, v0 + 0.5, v0 + 0.62, 0.014, 0.03)
+        tub = A["tub"]
+        B.box("glass", tub[0] + 0.28, tub[0] + 0.43, tub[2] + 0.30, tub[2] + 0.42, 0.014, 0.03)
     if arch == "blud":
+        tub = A["tub"]
         for k in range(3):
-            B.box("lamp_w", u0 + 0.6 + k * 0.15, u0 + 0.68 + k * 0.15, v1 - 0.85, v1 - 0.75, 0.56, 0.66)
+            cu = tub[0] + 0.35 + k * 0.15
+            cv = tub[2] + 0.10
+            B.box("lamp_w", cu, cu + 0.06, cv, cv + 0.06, 0.56, 0.66)
+            B.box("gold", cu + 0.01, cu + 0.05, cv + 0.01, cv + 0.05, 0.66, 0.70)
 
 
+# ============================ ПРИХОЖАЯ ============================
 def _furnish_hall(B, ap, room, rng, arch, style, entry):
     u0, u1, v0, v1 = room["u0"], room["u1"], room["v0"], room["v1"]
     w, d = u1 - u0, v1 - v0
-    # вешалка с одеждой на стене рядом со входом (не перекрывая проход)
-    hu = u0 + 0.10 if (entry[0] - u0) > 0.55 else u1 - 0.75
-    B.box("wood_d", hu, hu + 0.62, v0 + 0.02, v0 + 0.07, 1.72, 1.80)
-    for k in range(4):
-        B.box("chrome", hu + 0.06 + k * 0.14, hu + 0.09 + k * 0.14, v0 + 0.05, v0 + 0.12, 1.70, 1.74)
-    coats = ["cloth_dark", "cloth_beige", "cloth_green", "cloth_red", "fab_blue"]
-    for k in range(rng.randint(1, 3)):
-        cw = rng.uniform(0.20, 0.28)
-        cx = hu + 0.05 + k * 0.16
-        B.box(rng.choice(coats), cx, cx + cw, v0 + 0.07, v0 + 0.22, 0.95 + rng.uniform(0, 0.15), 1.70)
-    # обувница/тумба и обувь
-    if w >= 1.6:
-        su = u1 - 0.55 if abs(u1 - entry[1]) > 0.6 else u0 + 0.1
-        B.box("wood_m", su, su + 0.50, v0 + 0.04, v0 + 0.36, 0.0, 0.44)
-        B.box("wood_d", su, su + 0.50, v0 + 0.04, v0 + 0.36, 0.44, 0.47)
+    occ = {}         # side -> [(a,b)] занятые участки стен
+
+    def alloc(sides, length, pad=0.10, margin=0.05):
+        for side in sides:
+            spans = _free(room, side, pad=pad, extra=occ.get(side, ()))
+            for s in spans:
+                if s[1] - s[0] >= length + 2 * margin:
+                    a = s[0] + margin
+                    occ.setdefault(side, []).append((a - 0.05, a + length + 0.05))
+                    return side, a
+        return None, None
+
+    # вешалка с одеждой на боковой стене (свободный от дверей участок)
+    side, a = alloc(("W", "E"), 0.62, margin=0.04)
+    if side is not None:
+        _wall_item(B, "wood_d", room, side, a, a + 0.62, 1.72, 1.80, depth=0.05)
+        for k in range(4):
+            hx = a + 0.06 + k * 0.14
+            _wall_item(B, "chrome", room, side, hx, hx + 0.03, 1.70, 1.74, depth=0.07, lift=0.05)
+        coats = ["cloth_dark", "cloth_beige", "cloth_green", "cloth_red", "fab_blue"]
+        for k in range(rng.randint(1, 3)):
+            cw = rng.uniform(0.20, 0.28)
+            cx = a + 0.05 + k * 0.16
+            _wall_item(B, rng.choice(coats), room, side, cx, cx + cw, 0.95 + rng.uniform(0, 0.15), 1.70, depth=0.15, lift=0.07)
+    # обувница/тумба (0.50×0.34) и обувь
+    side, a = alloc(("W", "E", "S", "N"), 0.50)
+    if side is not None:
+        _wall_item(B, "wood_m", room, side, a, a + 0.50, 0.0, 0.44, depth=0.34)
+        _wall_item(B, "wood_d", room, side, a, a + 0.50, 0.44, 0.47, depth=0.35)
         for k in range(rng.randint(2, 4)):
-            B.box("cloth_dark" if k % 2 else "wood_m", su + 0.06 + k * 0.10, su + 0.14 + k * 0.10, v0 + 0.10, v0 + 0.28, 0.47, 0.55)
-    # зеркало в прихожей, если есть свободная стена
-    if w >= 1.5:
-        mu = u0 + 0.05
-        B.box("wood_d", mu, mu + 0.42, v0 + 0.01, v0 + 0.035, 1.05, 1.72)
-        B.box("mirror", mu + 0.03, mu + 0.39, v0 + 0.035, v0 + 0.045, 1.08, 1.69)
+            sx = a + 0.06 + k * 0.10
+            _wall_item(B, "cloth_dark" if k % 2 else "wood_m", room, side, sx, sx + 0.08, 0.47, 0.55, depth=0.20, lift=0.05)
+    # зеркало на стене
+    side, a = alloc(("S", "W", "E", "N"), 0.42)
+    if side is not None:
+        _mirror_on(B, room, side, a, 1.05, 1.72, 0.42)
     # коврик у входа
     B.box(rng.choice(["rug_red", "rug_brown", "rug_green"]), u0 + 0.15, u1 - 0.15, v0 + 0.05, v0 + 0.55, 0.012, 0.024)
     _ceiling_lamp(B, room, "lamp_w" if rng.random() < 0.75 else "lamp_off")
@@ -1107,18 +1653,42 @@ def _furnish_hall(B, ap, room, rng, arch, style, entry):
 def _furnish_corridor(B, ap, room, rng, arch, style):
     u0, u1, v0, v1 = room["u0"], room["u1"], room["v0"], room["v1"]
     w, d = u1 - u0, v1 - v0
-    # ковровая дорожка
+    occ = {}
+    def alloc(sides, length, pad=0.10, margin=0.05):
+        for side in sides:
+            spans = _free(room, side, pad=pad, extra=occ.get(side, ()))
+            for s in spans:
+                if s[1] - s[0] >= length + 2 * margin:
+                    a = s[0] + margin
+                    occ.setdefault(side, []).append((a - 0.05, a + length + 0.05))
+                    return side, a
+        return None, None
+    # ковровая дорожка по центру коридора
     if rng.random() < 0.7:
-        B.box(rng.choice(["rug_red", "rug_brown", "rug_blue"]), u0 + 0.15, u1 - 0.15, (v0 + v1) / 2 - 0.28, (v0 + v1) / 2 + 0.28, 0.012, 0.022)
-    # вешалка/полка и хлам у стен
-    _shelf(B, u0 + 0.8, v0 + 0.04, min(1.0, w * 0.35), 1.6, 0.25, "wood_d", rng, books=(arch in ("student", "sovet", "sluzh", "gg")))
+        B.box(rng.choice(["rug_red", "rug_brown", "rug_blue"]), u0 + 0.30, u1 - 0.30, (v0 + v1) / 2 - 0.24, (v0 + v1) / 2 + 0.24, 0.012, 0.022)
+    side, a = alloc(("S",), min(1.0, w * 0.30))
+    if side is not None:
+        sw = min(1.0, w * 0.30)
+        _shelf(B, a, v0 + 0.05, sw, 1.6, 0.25, "wood_d", rng, books=(arch in ("student", "sovet", "sluzh", "gg")))
     if arch in ("alchnost", "gg"):
-        _boxes_stack(B, u1 - 0.7, v0 + 0.06, 2, rng)
+        side, a = alloc(("S", "N"), 0.52, pad=0.12)
+        if side == "S":
+            _boxes_stack(B, a, v0 + 0.06, 2, rng, max_w=0.46)
+        elif side == "N":
+            _boxes_stack(B, a, v1 - 0.52, 2, rng, max_w=0.46)
     if arch == "alkash":
-        _bottles(B, [(u0 + 0.5, v0 + 0.15), (u0 + 0.62, v0 + 0.22)], rng)
+        side, a = alloc(("S", "N"), 0.30, pad=0.12)
+        if side == "S":
+            _bottles(B, [(a, v0 + 0.12), (a + 0.12, v0 + 0.20)], rng)
+        elif side == "N":
+            _bottles(B, [(a, v1 - 0.24), (a + 0.12, v1 - 0.18)], rng)
     if arch == "family":
-        B.box("toy_b", u0 + 1.4, u0 + 1.66, v0 + 0.08, v0 + 0.22, 0.014, 0.16)
-    _ceiling_lamp(B, {"u0": (u0 + u1) / 2 - 0.4, "u1": (u0 + u1) / 2 + 0.4, "v0": v0 + 0.3, "v1": v0 + 0.7}, "lamp_w" if rng.random() < 0.6 else "lamp_off")
+        side, a = alloc(("S", "N"), 0.28, pad=0.12)
+        if side == "S":
+            B.box("toy_b", a, a + 0.26, v0 + 0.10, v0 + 0.24, 0.014, 0.16)
+        elif side == "N":
+            B.box("toy_b", a, a + 0.26, v1 - 0.24, v1 - 0.10, 0.014, 0.16)
+    _ceiling_lamp(B, room, "lamp_w" if rng.random() < 0.6 else "lamp_off")
 
 
 def _furnish_storage(B, ap, room, rng, arch, style):
@@ -1126,7 +1696,7 @@ def _furnish_storage(B, ap, room, rng, arch, style):
     w, d = u1 - u0, v1 - v0
     kind = room["kind"]
     if kind == "pantry":
-        # кладовая-ниша: полки с банками
+        # кладовая-ниша: полки с банками вдоль южной стены (вне двери)
         for k in range(3):
             z = 0.25 + k * 0.55
             B.box("wood_m", u0 + 0.04, u0 + min(w - 0.08, 0.9), v0 + 0.05, v0 + 0.45, z, z + 0.04)
@@ -1135,28 +1705,91 @@ def _furnish_storage(B, ap, room, rng, arch, style):
                     B.box(rng.choice(["plastic_w", "paper_y", "food", "glass"]), u0 + 0.08 + j * 0.15, u0 + 0.20 + j * 0.15, v0 + 0.10, v0 + 0.30, z + 0.04, z + 0.20 + rng.uniform(0, 0.06))
     else:
         # кладовая/гардеробная: коробки, лыжи, банки, старая утварь
-        _boxes_stack(B, u0 + 0.12, v0 + 0.10, rng.randint(1, 3), rng)
-        _boxes_stack(B, u1 - 0.62, v1 - 0.62, rng.randint(1, 2), rng)
-        if w > 1.7:
-            B.box("wood_d", u0 + 0.12, u1 - 0.12, v0 + 0.05, v0 + 0.12, 1.9, 1.96)
-            for k in range(rng.randint(1, 3)):
-                B.box("cloth_dark" if k % 2 else "cloth_beige", u0 + 0.2 + k * 0.38, u0 + 0.52 + k * 0.38, v0 + 0.06, v0 + 0.12, 1.0, 1.90)
-        if rng.random() < 0.6:
-            B.box("wood_l", u0 + 0.3, u0 + 1.9 if w > 2.1 else u1 - 0.2, v1 - 0.25, v1 - 0.14, 0.014, 0.04)   # лыжи/доски
+        occ = {}
+        def _corners(side):
+            # углы стены S/N, перекрытые дверями боковых стен (дверная зона ~0.72 м)
+            out = []
+            if side not in ("S", "N"):
+                return out
+            v_wall = v0 if side == "S" else v1
+            for side2 in ("W", "E"):
+                for (d0, d1) in room.get("doors", {}).get(side2, ()):
+                    near = (d0 < v_wall + 0.82) if side == "S" else (d1 > v_wall - 0.82)
+                    if near:
+                        if side2 == "W":
+                            out.append((u0 - 0.5, u0 + 0.80))
+                        else:
+                            out.append((u1 - 0.80, u1 + 0.5))
+            return out
+        def alloc(sides, length, pad=0.08, margin=0.06):
+            for side in sides:
+                spans = _free(room, side, pad=pad, extra=occ.get(side, []) + _corners(side))
+                for s in spans:
+                    if s[1] - s[0] >= length + 2 * margin:
+                        a = s[0] + margin
+                        occ.setdefault(side, []).append((a - 0.05, a + length + 0.05))
+                        return side, a
+            return None, None
+        side, a = alloc(("S", "N", "W", "E"), 0.60)
+        if side == "S":
+            _boxes_stack(B, a, v0 + 0.06, rng.randint(1, 3), rng, max_w=0.56)
+        elif side == "N":
+            _boxes_stack(B, a, v1 - 0.62, rng.randint(1, 3), rng, max_w=0.56)
+        elif side == "W":
+            _boxes_stack(B, u0 + 0.06, a, rng.randint(1, 3), rng, max_w=0.56)
+        elif side == "E":
+            _boxes_stack(B, u1 - 0.62, a, rng.randint(1, 3), rng, max_w=0.56)
+        if w >= 2.2:
+            side, a = alloc(("S", "N", "W", "E"), 0.60)
+            if side == "S":
+                _boxes_stack(B, a, v0 + 0.06, rng.randint(1, 2), rng, max_w=0.56)
+            elif side == "N":
+                _boxes_stack(B, a, v1 - 0.62, rng.randint(1, 2), rng, max_w=0.56)
+            elif side == "W":
+                _boxes_stack(B, u0 + 0.06, a, rng.randint(1, 2), rng, max_w=0.56)
+            elif side == "E":
+                _boxes_stack(B, u1 - 0.62, a, rng.randint(1, 2), rng, max_w=0.56)
+        # штанга с одеждой вдоль длинной свободной стены (S предпочтительно; там стена коридора/санузла без дверей, кроме T3)
+        for side in ("S", "N", "E", "W"):
+            spans = _free(room, side, pad=0.08, extra=occ.get(side, []) + _corners(side))
+            cand = [s for s in spans if s[1] - s[0] >= 1.10]
+            if cand:
+                s = max(cand, key=lambda z: z[1] - z[0])
+                if side in ("S", "N"):
+                    _wall_item(B, "wood_d", room, side, s[0] + 0.05, s[1] - 0.05, 1.90, 1.96, depth=0.07, lift=0.0)
+                    for k in range(rng.randint(1, 3)):
+                        ca = s[0] + 0.12 + k * 0.38
+                        if ca + 0.32 <= s[1] - 0.05:
+                            _wall_item(B, "cloth_dark" if k % 2 else "cloth_beige", room, side, ca, ca + 0.32, 1.0, 1.90, depth=0.06, lift=0.0)
+                else:
+                    _wall_item(B, "wood_d", room, side, s[0] + 0.05, s[1] - 0.05, 1.90, 1.96, depth=0.07, lift=0.0)
+                    for k in range(rng.randint(1, 3)):
+                        ca = s[0] + 0.12 + k * 0.38
+                        if ca + 0.32 <= s[1] - 0.05:
+                            _wall_item(B, "cloth_dark" if k % 2 else "cloth_beige", room, side, ca, ca + 0.32, 1.0, 1.90, depth=0.06, lift=0.0)
+                break
+        # лыжи/доски на полу вдоль стены
+        if w > 1.7 and rng.random() < 0.6:
+            ss = _free(room, "N", pad=0.08, extra=occ.get("N", ()))
+            ss = [s for s in ss if s[1] - s[0] >= 1.4]
+            if ss:
+                s = ss[0]
+                B.box("wood_l", s[0] + 0.1, min(s[1] - 0.1, s[0] + 1.7), v1 - 0.40, v1 - 0.28, 0.014, 0.04)
         _ceiling_lamp(B, room, "lamp_off" if rng.random() < 0.6 else "lamp_c")
 
 
 def _furnish_hall2(B, ap, room, rng, arch, style):
-    # продолжение прихожей (Т3): тапки, коврик, коробки
+    # продолжение прихожей (Т3): дорожка, тапки, коробки
     u0, u1, v0, v1 = room["u0"], room["u1"], room["v0"], room["v1"]
-    B.box(rng.choice(["rug_red", "rug_brown", "rug_green"]), u0 + 0.15, u1 - 0.15, v0 + 0.15, v0 + 0.65, 0.012, 0.024)
+    w, d = u1 - u0, v1 - v0
+    B.box(rng.choice(["rug_red", "rug_brown", "rug_green"]), u0 + 0.15, u1 - 0.15, v0 + 0.08, v0 + 0.36, 0.012, 0.024)
     if arch in ("alchnost",):
-        _boxes_stack(B, u1 - 0.7, v0 + 0.05, 2, rng)
+        _boxes_stack(B, u1 - 0.50, v0 + 0.02, 2, rng, max_w=0.36)
     elif arch == "family":
-        B.box("toy_r", u0 + 0.5, u0 + 0.72, v0 + 0.10, v0 + 0.26, 0.014, 0.14)
+        B.box("toy_r", u0 + 0.5, u0 + 0.72, v0 + 0.10, v0 + 0.24, 0.014, 0.14)
     if rng.random() < 0.5:
-        B.box("wood_d", u0 + 0.25, u0 + 0.42, v0 + 0.25, v0 + 0.42, 0.014, 0.07)
-        B.box("wood_d", u0 + 0.46, u0 + 0.63, v0 + 0.25, v0 + 0.42, 0.014, 0.07)
+        B.box("wood_d", u0 + 0.25, u0 + 0.42, v0 + 0.14, v0 + 0.31, 0.014, 0.07)
+        B.box("wood_d", u0 + 0.46, u0 + 0.63, v0 + 0.14, v0 + 0.31, 0.014, 0.07)
 
 
 def _door_leaf(B, entry):
@@ -1166,7 +1799,7 @@ def _door_leaf(B, entry):
     B.box("chrome", e0 + 0.045, e0 + 0.075, 0.78, 0.82, 1.00, 1.08)
 
 
-def _build_apartment(col, n, z0, ap, M, idx_floor):
+def _build_apartment(col, n, z0, ap, M, idx_floor, dry=False, lamps_out=None):
     rng = random.Random(n * 100003 + (ap["idx"] + 1) * 7919 + (0 if ap["side"] == "N" else 409))
     arch = _pick_archetype(n, rng, ap)
     wall_keys = {
@@ -1177,7 +1810,7 @@ def _build_apartment(col, n, z0, ap, M, idx_floor):
         "wall_corr": rng.choice(["hall_a", "hall_b", "hall_c", "corr_a"]),
     }
     style = {"kitchen_tile": rng.random() < 0.3}
-    B = _AptBuilder(ap, z0)
+    B = _AptBuilder(ap, z0, dry=dry)
     # стены квартиры
     for (matkey, (u0, u1, v0, v1, h0, h1)) in ap["walls"]:
         B.box(wall_keys.get(matkey, matkey), u0, u1, v0, v1, h0, h1)
@@ -1220,9 +1853,34 @@ def _build_apartment(col, n, z0, ap, M, idx_floor):
         _door_leaf(B, ap["entry_local"])
     else:
         _door_leaf(B, ap["entry_local"])
+    if lamps_out is not None:
+        for (lkind, lmat, luc, lvc) in B.lamps:
+            lamps_out.append({"kind": lkind, "mat": lmat, "u": luc, "v": lvc})
     name = "Кв_%d_%s_%02d" % (n, ap["side"], ap["idx"])
     obj = B.flush(col, name, M)
     return obj, arch
+
+
+def collect_room_lights(n, z0=None):
+    """Лампы в жилых комнатах этажа n (для OmniLight в Godot): [{pos:[x,y,z], mat, kind, arch, tpl, num}]."""
+    hg = _hg()
+    if z0 is None:
+        z0 = (n - 1) * hg.H_STORY
+    out = []
+    for ap in plan_floor(n):
+        lamps = []
+        _obj, arch = _build_apartment(None, n, z0, ap, None, 0, dry=True, lamps_out=lamps)
+        for lp in lamps:
+            if lp["mat"] not in ("lamp_w", "lamp_c"):
+                continue
+            x = ap["x0"] + lp["u"]
+            yg = 1.38 + lp["v"]
+            if ap["side"] == "S":
+                yg = -yg
+            # координаты Godot: (x, z_blender, -y_blender)
+            out.append({"kind": lp["kind"], "mat": lp["mat"], "arch": arch, "tpl": ap["tpl"],
+                        "num": ap["num"], "pos": [round(x, 3), round(z0 + 2.62, 3), round(-yg, 3)]})
+    return out
 
 
 def build_floor_interiors(col, n, z0, plan):

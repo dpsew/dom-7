@@ -179,6 +179,17 @@ func _tune_materials() -> void:
 						sm.albedo_color = MAT_TINTS[key]
 						n_tuned += 1
 						break
+				if "Район_панелька" in nm:
+					# дальние панельки: лунная подсветка фасада самой текстурой (иначе чёрный силуэт с окнами-звёздами)
+					sm.emission_enabled = true
+					sm.emission = Color(0.55, 0.65, 0.95)
+					sm.emission_energy_multiplier = 0.10
+					sm.emission_texture = sm.albedo_texture
+					n_tuned += 1
+				elif "Район_окно_тёплый" in nm:
+					sm.emission_energy_multiplier = 0.85
+				elif "Район_окно_холодный" in nm:
+					sm.emission_energy_multiplier = 0.75
 	print("materials total: ", seen.size(), " tinted: ", n_tuned)
 
 
@@ -306,6 +317,12 @@ func _setup_lights() -> void:
 			if typeof(jd) == TYPE_DICTIONARY and jd.has("lights"):
 				for lp in jd["lights"]:
 					_add_omni(Vector3(float(lp[0]), float(lp[1]), float(lp[2])), Color(1.0, 0.76, 0.50), 1.75, 9.5, false, 1.2)
+			if typeof(jd) == TYPE_DICTIONARY and jd.has("room_lights"):
+				# лампы в жилых комнатах квартир (включённые; тёплые/холодные)
+				for rl in jd["room_lights"]:
+					var cold: bool = int(rl[3]) == 1
+					var rc := Color(0.72, 0.82, 1.0) if cold else Color(1.0, 0.78, 0.52)
+					_add_omni(Vector3(float(rl[0]), float(rl[1]), float(rl[2])), rc, 1.15 if cold else 1.35, 7.0, false, 1.5)
 	# Тусклый красный отсвет кабин лифтов 7-го этажа (точка прибытия)
 	for lx in [-39.95, 39.95]:
 		_add_omni(Vector3(lx, 21.05, 3.50), Color(1.0, 0.16, 0.10), 1.35, 6.5, false, 1.4)
@@ -871,10 +888,10 @@ func _run_screenshot_tour() -> void:
 	# 15. коридор 4-го этажа (с фонариком, видна записка на стене)
 	await _take("15_koridor4.png", Vector3(-35.5, 11.52, 0.0), Vector3(10.0, 11.42, 0.0), true)
 	# 16. лестница, западная клетка 1-го этажа
-	await _take("16_lestnica.png", Vector3(-39.9, 1.62, 0.3), Vector3(-43.2, 1.3, 0.0), true)
+	await _take("16_lestnica.png", Vector3(-37.4, 1.68, 0.12), Vector3(-43.8, 1.30, 0.25), true)
 	# 17. лестничная клетка 2-го этажа: номер этажа на стене, перила, хлам на площадке
 	player.flashlight.light_energy = 3.2
-	await _take("17_lestnica_2etazh.png", Vector3(-42.50, 4.92, -2.10), Vector3(-39.42, 5.42, -1.95), true)
+	await _take("17_lestnica_2etazh.png", Vector3(-42.0, 4.92, -2.55), Vector3(-39.42, 5.30, -2.15), true)
 	# 18. коридор 2-го этажа: табличка с номером квартиры у двери (крупно)
 	await _take("18_koridor2_nomera.png", Vector3(-20.45, 4.88, -0.25), Vector3(-20.97, 4.86, -0.99), true)
 	# 19. мусоропровод в лестничной клетке 2-го этажа
@@ -884,8 +901,8 @@ func _run_screenshot_tour() -> void:
 	await _take("20_radiator_okno.png", Vector3(-42.15, 8.22, -1.55), Vector3(-44.35, 7.55, -2.90), true)
 	# 21. район: двор целиком
 	await _take("21_dvor_rayon.png", Vector3(30.0, 2.8, 17.0), Vector3(-8.0, 0.8, 25.0), false)
-	# 22. магазин «ШЕСТЁРОЧКА» за калиткой восточного забора
-	await _take("22_shesterochka.png", Vector3(45.2, 2.3, 16.4), Vector3(55.9, 2.6, 15.0), false)
+	# 22. магазин «ШЕСТЁРОЧКА» (камера за калиткой, со стороны парковки)
+	await _take("22_shesterochka.png", Vector3(50.2, 2.4, 14.8), Vector3(56.0, 2.6, 14.8), false)
 	# 23. ларёк «ПИВО» у западного подъезда
 	player.flashlight.light_energy = 5.5
 	await _take("23_kiosk_pivo.png", Vector3(-16.2, 2.05, 11.9), Vector3(-20.25, 1.30, 14.3), true)
@@ -907,7 +924,7 @@ func _run_screenshot_tour() -> void:
 	await _take("30_666_koridor.png", Vector3(-36.0, 18.12, 0.15), Vector3(-33.5, 18.42, 0.993), true)
 	# 31. 6-й этаж: «6» + приписанное «66» на стене лестничной клетки
 	player.flashlight.light_energy = 3.2
-	await _take("31_666_lestnica.png", Vector3(42.05, 18.12, -2.15), Vector3(39.40, 18.60, -2.55), true)
+	await _take("31_666_lestnica.png", Vector3(41.6, 18.12, -2.25), Vector3(39.42, 18.62, -2.45), true)
 	# 32. 6-й этаж: лифт ГГ — красное «66» на панели вызова
 	player.flashlight.light_energy = 5.0
 	await _take("32_lift_6etazh.png", Vector3(41.6, 18.12, 2.1), Vector3(39.44, 17.88, 3.55), true)
@@ -916,9 +933,9 @@ func _run_screenshot_tour() -> void:
 	await _take("33_dver_77.png", Vector3(-37.85, 18.12, -0.45), Vector3(-38.63, 18.03, 0.99), true)
 	player.flashlight.light_energy = 7.5
 	# 34-36. квартиры (интерьеры по архетипам)
-	await _take("34_kvartira_T1_zhityo.png", Vector3(-37.0, 1.62, -8.5), Vector3(-36.2, 1.15, -5.1), false)
-	await _take("35_kvartira_T4_komnata.png", Vector3(-28.5, 1.62, -8.0), Vector3(-29.0, 1.1, -5.0), false)
-	await _take("36_kvartira_GG_vtoraya.png", Vector3(-37.5, 18.12, 7.0), Vector3(-35.2, 17.6, 5.2), false)
+	await _take("34_kvartira_T1_zhityo.png", Vector3(-37.56, 1.62, -5.73), Vector3(-37.01, 1.00, -8.78), false)
+	await _take("35_kvartira_T4_komnata.png", Vector3(-26.747, 1.62, -6.13), Vector3(-26.247, 1.00, -8.88), false)
+	await _take("36_kvartira_GG_vtoraya.png", Vector3(-37.56, 18.12, 6.13), Vector3(-37.01, 17.52, 8.88), false)
 	get_tree().quit()
 
 

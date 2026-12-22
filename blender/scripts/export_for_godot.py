@@ -274,9 +274,20 @@ try:
                 _yg = -_yg
             # координаты Godot: (x, z_blender, -y_blender)
             lights.append([round(_x, 3), round(_z0 + 2.35, 3), round(-_yg, 3)])
+    # лампы в жилых комнатах (только включённые: тёплые/холодные), для локального света в квартирах
+    room_lights = []
+    try:
+        for _n in range(1, 8):
+            for _lm in _apart.collect_room_lights(_n, (_n - 1) * 3.3):
+                if _lm["kind"] != "living":
+                    continue
+                _p = _lm["pos"]
+                room_lights.append([_p[0], _p[1], _p[2], 1 if _lm["mat"] == "lamp_c" else 0])
+    except Exception as _e2:
+        print("ROOM_LIGHTS error:", _e2)
     _out = os.path.join(_GAME, "godot", "scripts", "apartment_lights.json")
     with open(_out, "w", encoding="utf-8") as _f:
-        _json.dump({"lights": lights}, _f)
-    print("APARTMENT_LIGHTS", len(lights), "->", _out)
+        _json.dump({"lights": lights, "room_lights": room_lights}, _f)
+    print("APARTMENT_LIGHTS", len(lights), "ROOM_LIGHTS", len(room_lights), "->", _out)
 except Exception as _e:
     print("APARTMENT_LIGHTS error:", _e)
