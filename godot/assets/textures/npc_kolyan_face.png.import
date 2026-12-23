@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://be68aawpejwhk"
-path="res://.godot/imported/klava_portrait.png-eb48838a204add512d5a5446f3dc19bc.ctex"
+uid="uid://byaafy3r8cjyg"
+path="res://.godot/imported/npc_kolyan_face.png-03ddd7e39b912ff7bdeaa4abea7d947d.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/textures/klava_portrait.png"
-dest_files=["res://.godot/imported/klava_portrait.png-eb48838a204add512d5a5446f3dc19bc.ctex"]
+source_file="res://assets/textures/npc_kolyan_face.png"
+dest_files=["res://.godot/imported/npc_kolyan_face.png-03ddd7e39b912ff7bdeaa4abea7d947d.ctex"]
 
 [params]
 

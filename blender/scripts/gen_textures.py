@@ -675,6 +675,25 @@ def tex_tile():
     arr += 10 * g[..., None]
     save(arr, "tex_tile.png")
 
+def enhance_all(out_dir):
+    """HD-проход (в духе MiSide): апскейл 512 → 1024, сочнее цвета, чище и светлее, мягкая S-кривая контраста."""
+    for fn in sorted(os.listdir(out_dir)):
+        if not (fn.startswith("tex_") and fn.endswith(".png")):
+            continue
+        p = os.path.join(out_dir, fn)
+        im = Image.open(p).convert("RGB")
+        if im.size[0] < 1024:
+            im = im.resize((1024, 1024), Image.LANCZOS)
+        arr = np.asarray(im, float) / 255.0
+        luma = (arr[..., 0] * 0.2126 + arr[..., 1] * 0.7152 + arr[..., 2] * 0.0722)[..., None]
+        arr = luma + (arr - luma) * 1.20                 # насыщенность +20%
+        arr = np.clip(arr, 0.0, 1.0)
+        arr = arr * arr * (3.0 - 2.0 * arr) * 0.45 + arr * 0.55   # мягкий контраст
+        arr = np.clip(arr * 1.11 + 0.014, 0.0, 1.0)      # светлее, чуть приподняты тени
+        Image.fromarray((arr * 255.0 + 0.5).astype(np.uint8), "RGB").save(p, optimize=True)
+        print("  enhanced", fn)
+
+
 if __name__ == "__main__":
     tex_plaster_ochre()
     tex_rust_base()
@@ -695,4 +714,5 @@ if __name__ == "__main__":
     tex_tile()
     tex_panelka()
     tex_asphalt_yard()
+    enhance_all(OUT)
     print("ALL TEXTURES DONE ->", OUT)

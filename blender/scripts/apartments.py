@@ -26,20 +26,15 @@ WIN_W = 1.25
 WIN_H = 1.80
 WIN_SILL = 0.80
 
-# ============================ ПЛАН ЭТАЖА ============================
-# Слоты этажа: «малые» (2-комн.: T1/T3/T5) и «большие» (3-комн.: T2/T4) чередуются, как в реальной сталинке.
-# Этажи 1–2 — каноническая раскладка, этажи 3–7 перемешиваются: внутри малых/больших слотов шаблоны меняются
-# местами, ширины слегка варьируются (детерминированно от номера этажа), пропорции комнат — от номера квартиры.
-# Подъезд 1 (западный): N idx 0..4, S idx 0..3. Подъезд 2 (восточный): N idx 5..8, S idx 4..8.
-_N_BASE = [("T1", 6.8), ("T4", 9.7), ("T3", 6.9), ("T2", 9.5), ("T5", 7.1),
-           ("T4", 9.7), ("T1", 6.8), ("T3", 6.9), ("T2", 9.5)]
-_S_BASE = [("T5GG", 8.6), ("T3", 6.9), ("T4", 9.7), ("T1", 6.8), ("T2", 9.5),
-           ("T5", 7.1), ("T3", 6.9), ("T4", 9.7), ("T2", 9.5)]
-_BIG_N = (1, 3, 5, 8)
-_SMALL_N = (0, 2, 4, 6, 7)
-_BIG_S = (2, 4, 7, 8)
-_SMALL_S = (1, 3, 5, 6)
-_CANON_FLOORS = (1, 2)             # этажи с фиксированной раскладкой (камеры тура/тесты)
+# ============================ ПЛАН ЭТАЖА (5 подъездов × 3 квартиры) ============================
+# Дом разделён на N_SEC = 5 секций-подъездов (см. house_gen: CORES / WINGS). В каждой секции k:
+#   * юг (к улице): одна большая 3-комн. квартира на всё крыло (T4 / T2; у квартиры ГГ — T4GG с комнатой 4.577 м);
+#   * север (во двор): две компактные квартиры в крыле — 1-комн. «малосемейка» T6 и 2-комн. «малогабаритка» T7
+#     (всегда разные в паре; на разных этажах/секциях чередуются).
+# Слоты: S — idx 0..4 (по секциям), N — idx 0..9 (2*sec + 0/1). Нумерация сквозная по этажам:
+#   этаж f, секция k: (f-1)*15 + k*3 + {1: N-левая, 2: S-большая, 3: N-правая}.
+#   № 77 = 6-й этаж, секция 0 (подъезд 1), №2 — квартира ГГ.
+_CANON_FLOORS = (1,)
 
 
 def _hg():
@@ -47,95 +42,93 @@ def _hg():
     return hg
 
 
-def _floor_nom(n):
-    """(шаблон, номинальная ширина) по слотам для этажа n. Одинаковых квартир подряд и одинаковых этажей нет."""
-    if n in _CANON_FLOORS:
-        return [list(r) for r in _N_BASE], [list(r) for r in _S_BASE]
-    rnd = random.Random(4242 + n * 97)
-    sides = []
-    for base, bigs, smalls, is_south in ((_N_BASE, _BIG_N, _SMALL_N, False), (_S_BASE, _BIG_S, _SMALL_S, True)):
-        arr = [list(r) for r in base]
-        big_pool = [base[i][0] for i in bigs]
-        rnd.shuffle(big_pool)
-        for k, i in enumerate(bigs):
-            arr[i][0] = big_pool[k]
-            arr[i][1] = base[i][1] + rnd.uniform(-0.30, 0.30)
-        if is_south:
-            # S idx 0 — квартира ГГ на 6-м этаже (T5GG, ровно 8.6 м); на остальных этажах — обычная 2-комн.
-            if n == _hg().GG_FLOOR:
-                arr[0][0] = "T5GG"
-            else:
-                arr[0][0] = rnd.choice(["T1", "T3", "T5"])
-            arr[0][1] = 8.6
-            pool_idx = smalls[1:]
-        else:
-            pool_idx = smalls
-        small_pool = [base[i][0] for i in pool_idx]
-        rnd.shuffle(small_pool)
-        for k, i in enumerate(pool_idx):
-            arr[i][0] = small_pool[k]
-            arr[i][1] = base[i][1] + rnd.uniform(-0.22, 0.22)
-        # одинаковые шаблоны не ставим рядом
-        for _try in range(16):
-            names = [a[0] for a in arr]
-            if all(names[i] != names[i + 1] for i in range(len(names) - 1)):
+def _floor_plan_tpl(n):
+    """Шаблоны по слотам этажа n: возвращает (tpl_N[10], tpl_S[5]). Детерминированно от этажа."""
+    hg = _hg()
+    rnd = random.Random(7717 + n * 131)
+    # --- юг: большие 3-комн. квартиры ---
+    s_tpl = [("T4", "T2", "T4", "T2", "T4"), ("T2", "T4", "T2", "T4", "T2")][(n - 1) % 2]
+    s_tpl = list(s_tpl)
+    if n not in _CANON_FLOORS:
+        rnd.shuffle(s_tpl)
+        # не повторяем прошлый этаж в той же секции
+        prev = _floor_plan_tpl(n - 1)[1]
+        for _try in range(8):
+            if all(s_tpl[k] != prev[k] for k in range(5)):
                 break
-            pool = list(bigs if rnd.random() < 0.5 else pool_idx)
-            if len(pool) >= 2:
-                a, b = rnd.sample(pool, 2)
-                arr[a][0], arr[b][0] = arr[b][0], arr[a][0]
-        sides.append(arr)
-    return sides[0], sides[1]
+            rnd.shuffle(s_tpl)
+    if n == hg.GG_FLOOR:
+        s_tpl[0] = "T4GG"                # квартира № 77 — большая южная в подъезде 1
+    # --- север: пары компактных (T6 1-комн. + T7 2-комн.) ---
+    n_tpl = []
+    for k in range(5):
+        if (k + n) % 2 == 0:
+            n_tpl += ["T6", "T7"]
+        else:
+            n_tpl += ["T7", "T6"]
+    if n not in _CANON_FLOORS:
+        prev = _floor_plan_tpl(n - 1)[0]
+        rnd.shuffle(spins := [(0, k) for k in range(5)])
+        for (_, k) in spins:
+            if n_tpl[2 * k] == prev[2 * k]:
+                n_tpl[2 * k], n_tpl[2 * k + 1] = n_tpl[2 * k + 1], n_tpl[2 * k]
+    return n_tpl, s_tpl
+
+
+def _floor_nom(n):
+    """Сетка крыльев секций: S-слоты (большие кв.) — во всю ширину крыла; N-слоты (пары малых) — с лёгким гулянием ширины."""
+    hg = _hg()
+    n_tpl, s_tpl = _floor_plan_tpl(n)
+    rnd = random.Random(313 + n * 59)
+    nom_n, nom_s = [], []
+    for k in range(hg.N_SEC):
+        w0, w1 = hg.WINGS[k]
+        ww = w1 - w0
+        nom_s.append({"tpl": s_tpl[k], "w": ww, "x0": w0, "x1": w1})
+        d = 0.0 if n in _CANON_FLOORS else rnd.uniform(-0.12, 0.12)
+        wl = (ww - hg.T_PART) / 2.0 + d
+        nom_n.append({"tpl": n_tpl[2 * k], "w": wl, "x0": w0, "x1": w0 + wl})
+        x1 = w0 + wl + hg.T_PART
+        nom_n.append({"tpl": n_tpl[2 * k + 1], "w": w1 - x1, "x0": x1, "x1": w1})
+    return nom_n, nom_s
 
 
 def floor_grid(n=1):
-    """Сетка квартир по X для этажа n: x0,x1 (чистые границы), w, tpl, idx, side."""
+    """Сетка квартир по X для этажа n: x0,x1 (чистые границы), w, tpl, idx, side, sec."""
     hg = _hg()
-    x_start, x_end = hg.ROOMS_X0, hg.ROOMS_X1
     nom_n, nom_s = _floor_nom(n)
-    total = (x_end - x_start) - hg.T_PART * (len(nom_n) - 1)
-    grid = {}
-    for side, nom in (("N", nom_n), ("S", nom_s)):
-        widths = [r[1] for r in nom]
-        if side == "S":
-            rest = total - 8.6
-            sc = rest / sum(widths[1:])
-            widths = [8.6] + [w * sc for w in widths[1:]]
-        else:
-            sc = total / sum(widths)
-            widths = [w * sc for w in widths]
-        x = x_start
-        arr = []
-        for i, ((tpl, _), w) in enumerate(zip(nom, widths)):
-            arr.append({"side": side, "idx": i, "tpl": tpl, "x0": x, "x1": x + w, "w": w})
-            x += w + hg.T_PART
-        grid[side] = arr
+    grid = {"N": [], "S": []}
+    for i, a in enumerate(nom_s):
+        grid["S"].append({"side": "S", "idx": i, "sec": i, "tpl": a["tpl"], "x0": a["x0"], "x1": a["x1"], "w": a["w"]})
+    for i, a in enumerate(nom_n):
+        grid["N"].append({"side": "N", "idx": i, "sec": i // 2, "tpl": a["tpl"], "x0": a["x0"], "x1": a["x1"], "w": a["w"]})
     return grid
 
 
-def partition_centers():
-    hg = _hg()
-    arr = floor_grid(1)["N"]
-    return [a["x1"] + hg.T_PART / 2.0 for a in arr[:-1]]
-
-
-def free_corridor_span(side, n=1):
-    """Самый широкий свободный от дверей участок стены коридора этажа n: (центр_x, ширина)."""
+def free_corridor_span(side, n=1, wing=None):
+    """Самый широкий свободный от дверей участок стены коридора этажа n (в пределах одного крыла): (центр_x, ширина).
+    wing — номер крыла 0..4 (если None — ищем по всем крыльям)."""
     hg = _hg()
     arr = floor_grid(n)[side]
-    doors = []
-    for a in arr:
-        e0, e1 = _entry_global(a)
-        doors.append((e0 - 0.28, e1 + 0.28))
-    doors.sort()
-    cur = hg.ROOMS_X0 + 0.30
-    end = hg.ROOMS_X1 - 0.30
     best = (None, 0.0)
-    for (a, b) in doors + [(end, end)]:
-        a = min(max(a, cur), end)
-        if a - cur > best[1]:
-            best = ((cur + a) / 2.0, a - cur)
-        cur = max(cur, b)
+    for k in range(hg.N_SEC):
+        if wing is not None and k != wing:
+            continue
+        wx0, wx1 = hg.WINGS[k]
+        doors = []
+        for a in arr:
+            if a["sec"] != k:
+                continue
+            e0, e1 = _entry_global(a)
+            doors.append((e0 - 0.28, e1 + 0.28))
+        doors.sort()
+        cur = wx0 + 0.30
+        end = wx1 - 0.30
+        for (a, b) in doors + [(end, end)]:
+            a = min(max(a, cur), end)
+            if a - cur > best[1]:
+                best = ((cur + a) / 2.0, a - cur)
+            cur = max(cur, b)
     return best[0], best[1]
 
 
@@ -148,6 +141,8 @@ def _entry_local(tpl, w):
         return (a + 0.425, a + 1.375)
     if tpl == "T3":
         return (0.50, 1.45)
+    if tpl in ("T6", "T7"):
+        return (w / 2.0 - 0.475, w / 2.0 + 0.475)
     return (0.55, 1.50)
 
 
@@ -301,8 +296,9 @@ def _t3(w, rng):
     return {"walls": walls, "rooms": rooms, "doors": doors, "entry": (0.50, 1.45)}
 
 
-def _t4(w, rng):
-    """3-комн. с внутренним коридором: прихожая, кухня, ванная, кладовая; коридор к трём комнатам."""
+def _t4(w, rng, gg=False):
+    """3-комн. с внутренним коридором: прихожая, кухня, ванная, кладовая; коридор к трём комнатам.
+    gg=True — квартира ГГ (№ 77) в широком крыле: правая комната ровно 4.577 м под room_gg, две другие — поровну."""
     t = T_INT
     h1 = rng.choice([2.06, 2.15, 2.24])            # ширина прихожей (вход 0.55..1.50)
     k0 = h1 + t
@@ -313,11 +309,17 @@ def _t4(w, rng):
     p0 = b1 + t
     v_in0, v_in1, vs, vo, D = 0.0, 2.20, V_IN, V_OUT, D_OUT
     v_c1 = rng.choice([2.26, 2.32, 2.40])          # глубина коридора 1.20..1.34 м
-    f1 = rng.uniform(0.295, 0.335)
-    f2 = rng.uniform(0.32, 0.36)
-    r1a, r1b = 0.0, w * f1
-    r2a, r2b = r1b + t, r1b + t + w * f2
-    r3a, r3b = r2b + t, w
+    if gg:
+        rem = w - 4.577 - 2 * t
+        r1a, r1b = 0.0, rem / 2.0
+        r2a, r2b = r1b + t, r1b + t + rem / 2.0
+        r3a, r3b = w - 4.577, w
+    else:
+        f1 = rng.uniform(0.295, 0.335)
+        f2 = rng.uniform(0.32, 0.36)
+        r1a, r1b = 0.0, w * f1
+        r2a, r2b = r1b + t, r1b + t + w * f2
+        r3a, r3b = r2b + t, w
     c1, c2, c3 = (r1a + r1b) / 2.0, (r2a + r2b) / 2.0, (r3a + r3b) / 2.0
     rooms = [_r("hall", 0, h1, v_in0, v_in1), _r("kitchen", k0, k1, v_in0, v_in1),
              _r("bath", b0, b1, v_in0, v_in1), _r("storage", p0, w, v_in0, v_in1),
@@ -407,6 +409,58 @@ def _t5(w, rng=None, gg=False):
     return {"walls": walls, "rooms": rooms, "doors": doors, "entry": (0.55, 1.50)}
 
 
+def _t6(w, rng):
+    """1-комн. «малосемейка» (север крыла, ~5.85 м): прихожая по центру, кухня слева, санузел и кладовая справа,
+    одна большая жилая комната во всю ширину у фасада."""
+    t, vs, vo, D = T_INT, V_IN, V_OUT, D_OUT
+    hw_ = 1.45
+    a = (w - hw_) / 2.0
+    bs = rng.choice([1.75, 1.85, 1.95])            # глубина санузла (за ним кладовая)
+    uc = w / 2.0
+    lu = a - t
+    rx = a + hw_ + t
+    rooms = [_r("hall", a, a + hw_, 0, vs), _r("kitchen", 0, lu, 0, vs),
+             _r("bath", rx, w, 0, bs), _r("storage", rx, w, bs + t, vs),
+             _r("living", 0, w, vo, D)]
+    walls = vw("wall_kit", a - t, a, 0, vs, [(1.3, 2.2)])
+    walls += vw("wall_bath", a + hw_, a + hw_ + t, 0, vs, [(0.5, 1.25), (2.3, 3.1)])
+    walls += hw("wall_bath", rx, w, bs, bs + t)
+    walls += hw("wall_liv", 0, w, vs, vo, [(uc - 0.475, uc + 0.475)])
+    doors = [("v", -0.10, 0.0, uc - 0.475, uc + 0.475),
+             ("u", a - t, a, 1.3, 2.2),
+             ("u", a + hw_, a + hw_ + t, 0.5, 1.25),
+             ("u", a + hw_, a + hw_ + t, 2.3, 3.1),
+             ("v", vs, vo, uc - 0.475, uc + 0.475)]
+    return {"walls": walls, "rooms": rooms, "doors": doors, "entry": (uc - 0.475, uc + 0.475)}
+
+
+def _t7(w, rng):
+    """2-комн. «малогабаритка» (север крыла, ~5.85 м): прихожая по центру, кухня слева, санузел и кладовая справа,
+    две комнаты у фасада (вторая — проходная)."""
+    t, vs, vo, D = T_INT, V_IN, V_OUT, D_OUT
+    hw_ = 1.80
+    a = (w - hw_) / 2.0
+    bs = rng.choice([1.75, 1.85, 1.95])
+    uc = w * 0.54
+    lu = a - t
+    rx = a + hw_ + t
+    rooms = [_r("hall", a, a + hw_, 0, vs), _r("kitchen", 0, lu, 0, vs),
+             _r("bath", rx, w, 0, bs), _r("storage", rx, w, bs + t, vs),
+             _r("living", 0, uc - t / 2, vo, D), _r("living", uc + t / 2, w, vo, D)]
+    walls = vw("wall_kit", a - t, a, 0, vs, [(1.3, 2.2)])
+    walls += vw("wall_bath", a + hw_, a + hw_ + t, 0, vs, [(0.5, 1.25), (2.3, 3.1)])
+    walls += hw("wall_bath", rx, w, bs, bs + t)
+    walls += hw("wall_liv", 0, w, vs, vo, [(a + 0.06, a + 0.92)])
+    walls += vw("wall_liv", uc - t / 2, uc + t / 2, vo, D, [(5.0, 5.9)])
+    doors = [("v", -0.10, 0.0, w / 2 - 0.475, w / 2 + 0.475),
+             ("u", a - t, a, 1.3, 2.2),
+             ("u", a + hw_, a + hw_ + t, 0.5, 1.25),
+             ("u", a + hw_, a + hw_ + t, 2.3, 3.1),
+             ("v", vs, vo, a + 0.06, a + 0.92),
+             ("u", uc - t / 2, uc + t / 2, 5.0, 5.9)]
+    return {"walls": walls, "rooms": rooms, "doors": doors, "entry": (w / 2 - 0.475, w / 2 + 0.475)}
+
+
 def _tpl(tpl, w, seed=0):
     rng = random.Random(seed * 7919 + 13)
     if tpl == "T1":
@@ -417,6 +471,12 @@ def _tpl(tpl, w, seed=0):
         d = _t3(w, rng)
     elif tpl == "T4":
         d = _t4(w, rng)
+    elif tpl == "T4GG":
+        d = _t4(w, rng, gg=True)
+    elif tpl == "T6":
+        d = _t6(w, rng)
+    elif tpl == "T7":
+        d = _t7(w, rng)
     elif tpl == "T5GG":
         d = _t5(w, None, gg=True)
     else:
@@ -425,19 +485,15 @@ def _tpl(tpl, w, seed=0):
     return d
 
 
-def apt_number(floor, side, idx):
-    """Реальный номер квартиры: нумерация по подъездам, как в жизни (снизу вверх, по часовой от лестницы).
-    Подъезд 1 (западный, x<0): кв. 1–63. Подъезд 2 (восточный, x>0): кв. 64–127, причём № 77 пропущен —
-    он «занят» аномальной квартирой ГГ на 6-м этаже в подъезде 1 (единственная квартира с номером 77 в доме)."""
-    west = (side == "N" and idx <= 4) or (side == "S" and idx <= 3)
-    if west:
-        pos = idx if side == "N" else (8 - idx)     # 0..8
-        return (floor - 1) * 9 + pos + 1
-    pos = (9 - idx) if side == "N" else (idx + 1)       # 1..9 (по часовой стрелке от восточной лестницы)
-    num = 63 + (floor - 1) * 9 + pos
-    if num >= 77:
-        num += 1
-    return num
+def apt_number(floor, sec, side, idx):
+    """Сквозная нумерация по этажам: на этаже 15 квартир (по 3 на подъезд-секцию, слева направо).
+    В секции: №1 — северная левая малая, №2 — южная большая (в секции 0 на 6-м этаже это квартира ГГ № 77),
+    №3 — северная правая малая."""
+    if side == "S":
+        off = 2
+    else:
+        off = 1 if (idx % 2) == 0 else 3
+    return (floor - 1) * 15 + sec * 3 + off
 
 
 def _room_doors(ap, r):
@@ -468,13 +524,13 @@ def plan_floor(n):
     plan = []
     for side in ("N", "S"):
         for spec in grid[side]:
-            seed = n * 1000 + (0 if side == "N" else 500) + spec["idx"] * 37
+            seed = n * 1000 + (0 if side == "N" else 500) + spec["sec"] * 53 + (0 if side == "S" else (spec["idx"] % 2) * 211)
             d = _tpl(spec["tpl"], spec["w"], seed)
             rooms = [dict(r) for r in d["rooms"]]
-            apt = {"floor": n, "side": side, "idx": spec["idx"], "tpl": spec["tpl"],
+            apt = {"floor": n, "side": side, "idx": spec["idx"], "sec": spec["sec"], "tpl": spec["tpl"],
                    "x0": spec["x0"], "x1": spec["x1"], "w": spec["w"], "rooms": rooms,
                    "walls": d["walls"], "doors": d.get("doors", []), "windows": [],
-                   "is_gg": (n == hg.GG_FLOOR and side == "S" and spec["idx"] == 0)}
+                   "is_gg": (n == hg.GG_FLOOR and side == "S" and spec["sec"] == 0)}
             wi = 0
             for (uc, ri) in d["windows"]:
                 apt["windows"].append({"xa": spec["x0"] + uc - WIN_W / 2.0, "xb": spec["x0"] + uc + WIN_W / 2.0,
@@ -484,9 +540,7 @@ def plan_floor(n):
             e = _entry_local(spec["tpl"], spec["w"])
             apt["entry"] = (spec["x0"] + e[0], spec["x0"] + e[1])
             apt["entry_local"] = e
-            num = apt_number(n, side, spec["idx"])
-            if apt["is_gg"]:
-                num = 77
+            num = apt_number(n, spec["sec"], side, spec["idx"])
             apt["num"] = num
             for r in rooms:
                 r["doors"] = _room_doors(apt, r)
@@ -1295,13 +1349,22 @@ def _furnish_living(B, ap, room, rng, arch, style, idx):
             wv = v1 - 0.50 - 1.05
             _wardrobe_v(B, u1, wv, 1.05, 0.55, 2.12, wood, side=-1)
             A["wardrobe"] = (u1 - 0.55, u1, wv, wv + 1.05)
-        # стол в углу у правой стены + табурет
+        # стол в углу у правой стены + табурет (не в зоне двери южной стены)
+        def _desk_clear(side_, dv_):
+            if side_ == "E":
+                bu0_, bu1_ = u1 - 1.36, u1
+            else:
+                bu0_, bu1_ = u0, u0 + 0.94
+            for (da_, db_) in room.get("doors", {}).get("S", ()):
+                if bu1_ > da_ - 0.24 and bu0_ < db_ + 0.24 and dv_ + 0.92 > v0 and dv_ < v0 + 0.80:
+                    return False
+            return True
         if rng.random() < 0.7:
             if bed_side == "W":
                 e_sp = _free(room, "E", pad=0.10, lo=v0 + 0.08, hi=v1 - 0.45)
                 if "wardrobe" in A:
                     e_sp = [s for s in e_sp if s[1] <= A["wardrobe"][2] - 0.06]
-                e_sp = [s for s in e_sp if s[1] - s[0] >= 0.90]
+                e_sp = [s for s in e_sp if s[1] - s[0] >= 0.90 and _desk_clear("E", s[0] + 0.03)]
                 if e_sp:
                     dv = e_sp[0][0] + 0.03
                     _table(B, u1 - 0.50, dv, 0.50, 0.85, top_mat=wood, leg_mat="wood_d", h=0.62)
@@ -1310,7 +1373,7 @@ def _furnish_living(B, ap, room, rng, arch, style, idx):
                     A["deskstool"] = (u1 - 1.32, u1 - 0.52, dv - 0.02, dv + 0.90)
             elif bed_side == "E":
                 w_sp = _free(room, "W", pad=0.10, lo=v0 + 0.08, hi=A["bed"][2] - 0.12)
-                w_sp = [s for s in w_sp if s[1] - s[0] >= 0.90]
+                w_sp = [s for s in w_sp if s[1] - s[0] >= 0.90 and _desk_clear("W", s[0] + 0.03)]
                 if w_sp:
                     dv = w_sp[0][0] + 0.03
                     _table(B, u0, dv, 0.50, 0.85, top_mat=wood, leg_mat="wood_d", h=0.62)
@@ -1667,8 +1730,13 @@ def _furnish_kitchen(B, ap, room, rng, arch, style):
         # холодильник в углу у фасада и восточной стены (вне двери)
         fu, fv = u1 - 0.66, v1 - 0.66
         if d >= 2.9:
-            tu, tv = u0 + 0.90, v0 + 2.62
-            st1, st2 = (u0 + 0.95, v0 + 2.12), (u0 + 1.40, v0 + 2.12)
+            if w >= 2.35:
+                tu, tv = u0 + 0.90, v0 + 2.62
+                st1, st2 = (u0 + 0.95, v0 + 2.12), (u0 + 1.40, v0 + 2.12)
+            else:
+                # узкая кухня «малосемейки»: стол у окна слева от холодильника, табуретки ближе к центру
+                tu, tv = u0 + 0.08, v0 + 3.04
+                st1, st2 = (u0 + 0.10, v0 + 2.52), (u0 + 0.55, v0 + 2.52)
         else:
             tu, tv = u0 + 1.27, v0 + 0.92
             st1, st2 = (u0 + 1.30, v0 + 0.44), (u0 + 1.74, v0 + 0.44)
@@ -1706,9 +1774,13 @@ def _furnish_kitchen(B, ap, room, rng, arch, style):
         for k in range(8):
             pu = u0 + 0.70 + rng.uniform(0, max(0.1, min(0.8, w - 1.15)))
             pv = v0 + 0.72 + rng.uniform(0, max(0.1, min(0.9, d - 1.4)))
+            du = rng.uniform(0.14, 0.30)
+            dv = rng.uniform(0.12, 0.26)
             if "table" in A and top and top[0] - 0.1 < pu < top[1] and top[2] - 0.1 < pv < top[3]:
                 continue
-            B.box(rng.choice(["food", "food_r", "cardboard", "plastic_w"]), pu, pu + rng.uniform(0.14, 0.30), pv, pv + rng.uniform(0.12, 0.26), 0.014, rng.uniform(0.07, 0.20))
+            if _near_room_door(room, pu, pu + du, pv, pv + dv, depth=0.86):
+                continue
+            B.box(rng.choice(["food", "food_r", "cardboard", "plastic_w"]), pu, pu + du, pv, pv + dv, 0.014, rng.uniform(0.07, 0.20))
         if top:
             _bottles(B, [(top[0] + 0.62, top[2] + 0.08), (top[0] + 0.72, top[2] + 0.24)], rng, ("bottle_c", "bottle_b"), z=top[4])
         _bottles(B, [(u0 + 0.72, v1 - 0.85), (u0 + 0.86, v1 - 0.80)], rng, ("bottle_c", "bottle_b"))
@@ -1781,8 +1853,8 @@ def _furnish_bath(B, ap, room, rng, arch, style):
     w = u1 - u0
     d = v1 - v0
     A = {}
-    if w >= 2.0:
-        # T1/T2: широкая неглубокая, дверь в стене W
+    if room["doors"].get("W"):
+        # T1/T2/T6/T7: дверь в стене W (умывальник слева, ванна вдоль фасадной стены, унитаз в правом углу)
         blen = min(1.68, w - 0.80)
         bx = u1 - 0.06 - blen
         _bath(B, bx, v1 - 0.80, "u", length=blen)

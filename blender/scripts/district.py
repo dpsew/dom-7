@@ -97,6 +97,15 @@ def _mats():
         "win_warm": hg._mat("Район_окно_тёплый_свет", (0.3, 0.22, 0.1), 0.4, emission=(1.0, 0.64, 0.30), emit_strength=1.25),
         "win_cold": hg._mat("Район_окно_холодный_свет", (0.1, 0.12, 0.2), 0.4, emission=(0.60, 0.70, 0.95), emit_strength=1.15),
         "graffiti_white": hg._mat("Район_надпись_белая", (0.5, 0.49, 0.45), 0.85, grime=(0.2, 0.19, 0.16), gscale=1.6, gpos=(0.4, 0.64)),
+        # горящая бочка у гаражей
+        "barrel": hg._mat("Район_бочка_металл", (0.075, 0.05, 0.04), 0.75, metallic=0.3, grime=(0.10, 0.055, 0.03), gscale=2.0, gpos=(0.42, 0.66)),
+        "fire_glow": hg._mat("Район_бочка_угли", (0.5, 0.2, 0.05), 0.5, emission=(1.0, 0.42, 0.10), emit_strength=4.5),
+        "fire_flame": hg._mat("Район_бочка_пламя", (0.6, 0.3, 0.08), 0.4, emission=(1.0, 0.55, 0.15), emit_strength=7.5),
+        "ash": hg._mat("Район_бочка_гарь", (0.02, 0.018, 0.016), 0.95),
+        # коляски у подъездов
+        "str_red": hg._mat("Коляска_бордовая", (0.30, 0.055, 0.055), 0.75, grime=(0.09, 0.04, 0.03), gscale=1.6, gpos=(0.42, 0.66)),
+        "str_blue": hg._mat("Коляска_синяя", (0.06, 0.10, 0.20), 0.75, grime=(0.05, 0.055, 0.07), gscale=1.6, gpos=(0.42, 0.66)),
+        "str_dark": hg._mat("Коляска_капюшон", (0.055, 0.055, 0.065), 0.8),
     }
 
 
@@ -716,16 +725,36 @@ def _broken_lamp(col, M):
 def _benches(col, M):
     import props_first
     wood, metal = [], []
-    for (x0, x1, y) in ((-46.3, -44.6, -12.45), (44.7, 46.4, -12.45)):
+    for (x0, x1, y) in ((-46.3, -44.6, -12.45), (44.7, 46.4, -12.45), (-10.6, -8.9, -12.45), (13.5, 15.2, -12.45)):
         w, m_ = _bench_parts(x0, x1, y, back=True)
         wood += w
         metal += m_
     hg._make_obj("Район_Лавочки_доски", wood, M["wood_old"], col)
     hg._make_obj("Район_Лавочки_каркас", metal, M["rust"], col)
     urns = []
-    for (ux, uy) in ((-46.65, -12.35), (46.75, -12.35)):
+    for (ux, uy) in ((-46.65, -12.35), (46.75, -12.35), (-10.95, -12.35), (15.55, -12.35)):
         urns.append(((ux, uy, G + 0.02), (ux, uy, G + 0.56), 0.17, 0.19, 10))
     props_first._cones_obj("Район_Урны", urns, M["rust"], col)
+
+
+def _barrel_fire(col, M):
+    """Горящая бочка у гаражей (x=-21.2, y=-18.0): ржавая бочка, угли, пламя, поленья, гарь на асфальте.
+    Тёплый мигающий свет — в main.gd (огонь освещает стоящих рядом алкашей)."""
+    import props_first
+    bx, by = -21.2, -18.0
+    props_first._cones_obj("Район_Бочка_корпус", [((bx, by, G), (bx, by, G + 0.88), 0.30, 0.30, 12)], M["barrel"], col)
+    props_first._cones_obj("Район_Бочка_уголь", [((bx, by, G + 0.74), (bx, by, G + 0.84), 0.26, 0.24, 12)], M["fire_glow"], col)
+    props_first._cones_obj("Район_Бочка_огонь", [
+        ((bx - 0.10, by + 0.03, G + 0.80), (bx - 0.14, by + 0.05, G + 1.20), 0.13, 0.02, 8),
+        ((bx + 0.09, by - 0.04, G + 0.80), (bx + 0.15, by - 0.05, G + 1.28), 0.14, 0.02, 8),
+        ((bx + 0.0, by + 0.02, G + 0.80), (bx + 0.02, by + 0.06, G + 1.42), 0.15, 0.015, 8),
+        ((bx - 0.16, by - 0.08, G + 0.80), (bx - 0.22, by - 0.10, G + 1.08), 0.10, 0.02, 8),
+    ], M["fire_flame"], col)
+    hg._make_obj("Район_Бочка_поленья", [
+        (bx - 0.20, bx + 0.18, by - 0.07, by + 0.05, G + 0.90, G + 0.98),
+        (bx - 0.12, bx + 0.22, by + 0.02, by + 0.13, G + 0.88, G + 0.95),
+    ], M["wood_old"], col)
+    props_first._cones_obj("Район_Бочка_гарь", [((bx, by, G + 0.026), (bx, by, G + 0.031), 0.78, 0.62, 14)], M["ash"], col)
 
 
 # ============================ ФОНОВЫЕ ПАНЕЛЬКИ ============================
@@ -901,6 +930,33 @@ def _roadside(col, M):
 
 
 # ============================ СБОРКА ============================
+def _yard_life(col, M):
+    """Жизнь у подъездов: детские коляски (подъезды 2 и 4) и мусорные пакеты (подъезды 3 и 5)."""
+    import props_first
+    import props_floors
+
+    def stroller(cx, cy, body_mat, nm):
+        hg._make_obj("Район_Коляска_люлька_%s" % nm, [
+            (cx - 0.34, cx + 0.34, cy - 0.52, cy + 0.46, G + 0.46, G + 0.72),
+            (cx - 0.02, cx + 0.02, cy + 0.42, cy + 0.98, G + 0.62, G + 0.66),
+        ], body_mat, col)
+        hg._make_obj("Район_Коляска_капюшон_%s" % nm, [
+            (cx - 0.31, cx + 0.31, cy - 0.46, cy + 0.10, G + 0.72, G + 1.02),
+            (cx - 0.36, cx + 0.36, cy + 0.26, cy + 0.56, G + 0.72, G + 0.98),
+        ], M["str_dark"], col)
+        wh = []
+        for wx in (cx - 0.38, cx + 0.36):
+            for wy in (cy - 0.40, cy + 0.38):
+                wh.append(((wx, wy, G + 0.14), (wx + 0.07, wy, G + 0.14), 0.14, 0.14, 10))
+        props_first._cones_obj("Район_Коляска_колёса_%s" % nm, wh, M["tire"], col)
+
+    stroller(-26.15, -12.05, M["str_red"], "2")
+    stroller(9.55, -12.15, M["str_blue"], "4")
+    hg._make_obj("Район_Пакеты_у_подъезда_3", props_floors._bag_cluster(-8.3, -12.25, G + 0.025), M["bag"], col)
+    hg._make_obj("Район_Пакеты_у_подъезда_5", props_floors._bag_cluster(31.1, -12.3, G + 0.025), M["bag"], col)
+    hg._make_obj("Район_Коробки_у_подъезда_2", props_floors._boxes_cluster(-21.3, -20.4, -12.35, -11.75, G + 0.025, 2), M["carton"], col)
+
+
 def build_district():
     col = hg._coll("Район", hg._root())
     # если пересобираем — убираем старое
@@ -920,4 +976,6 @@ def build_district():
     _benches(col, M)
     _panelki(col, M)
     _roadside(col, M)
+    _barrel_fire(col, M)
+    _yard_life(col, M)
     print("Район готов: объектов в коллекции «Район» —", len(col.objects))

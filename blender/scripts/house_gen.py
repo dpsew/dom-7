@@ -55,15 +55,15 @@ HOLE_Y = 1.50
 DADO_H = 1.50                        # высота масляной панели в коридоре
 ENTR_W, ENTR_H = 1.70, 2.35          # подъездная дверь на южном фасаде
 
-# Светящиеся окна по этажам: (комната 0..9, окно 0..1) на ЮЖНОМ фасаде
+# Светящиеся окна по этажам: (комната idx, окно 0..1). Юг: idx секции 0..4 (большая кв.), север: idx 0..9 (пары малых кв.)
 GLOW_WINDOWS = {
-    1: [(2, 0), (7, 1)],
-    2: [(5, 1), (8, 0)],
-    3: [(4, 0), (1, 1)],
-    4: [(0, 0), (6, 1)],
-    5: [(3, 1), (8, 0)],
-    6: [(7, 0), (2, 1)],
-    7: [(4, 1), (5, 0)],
+    1: [(1, 0), (7, 1)],
+    2: [(3, 1), (8, 0)],
+    3: [(0, 0), (6, 1)],
+    4: [(2, 0), (9, 1)],
+    5: [(4, 1), (5, 0)],
+    6: [(1, 1), (8, 1)],
+    7: [(2, 1), (7, 0)],
 }
 # ПОРЯДОК ГРЕХОВ ПОД ЛИЧНОСТЬ ГГ (хикки-задрот, дотер, живёт один, в сети и в играх
 # ведёт себя как полу-скуф: высокомерный, завистливый, токсичный, жадный):
@@ -117,20 +117,38 @@ HY = W_EXT / 2.0
 IX = HX - T_EXT
 IY = HY - T_EXT
 CORR_Y0, CORR_Y1 = -CORR_W / 2.0, CORR_W / 2.0
-STAIR_X_W = (-IX, -IX + STAIR_L)
-STAIR_X_E = (IX - STAIR_L, IX)
-ROOMS_X0 = -IX + STAIR_L + T_STAIR
-ROOMS_X1 = IX - STAIR_L - T_STAIR
-STAIR_WALL_W = (-IX + STAIR_L, ROOMS_X0)
-STAIR_WALL_E = (ROOMS_X1, IX - STAIR_L)
-ROOM_W = (ROOMS_X1 - ROOMS_X0 - (ROOMS_PER_SIDE - 1) * T_PART) / ROOMS_PER_SIDE  # условная ячейка (для совместимости)
+# ---------- 5 подъездов (секций) ----------
+# Планировка «как в жизни»: дом разделён на N_SEC секций шириной SEC_P ≈ 17.8 м. В каждой секции:
+#   * лестнично-лифтовой узел (кабина 5.10 м) у западной границы секции: свой вход с южного фасада, лестница,
+#     лифт на восточной стене кабины (дверь смотрит в кабину), почтовые ящики, табличка «ПОДЪЕЗД N»;
+#   * крыло квартир к востоку от кабины (≈ 11.94 м): на юг (к улице) — одна большая 3-комн. квартира,
+#     на север (во двор) — две компактные квартиры (1-комн. и 2-комн. «малосемейки») с общим коридором.
+# 3 квартиры на этаж в секции → 15 на этаже, 105 квартир; сквозная нумерация по этажам:
+#   этаж f: (f-1)*15+1 .. f*15, в секции k: № (f-1)*15 + k*3 + {1: сев.-левая, 2: южная большая, 3: сев.-правая}.
+#   Квартира № 77 = 6-й этаж, секция 1 (подъезд 1), №2 — большая южная квартира ГГ (T4GG).
+N_SEC = 5
+SEC_P = 2.0 * IX / N_SEC
+CORES = [(-IX + k * SEC_P, -IX + k * SEC_P + STAIR_L) for k in range(N_SEC)]      # кабины лестниц (x0, x1)
+WING_X0 = [CORES[k][1] + T_STAIR for k in range(N_SEC)]                            # начало крыла квартир секции
+WING_X1 = [(CORES[k + 1][0] - T_STAIR) if k < N_SEC - 1 else IX for k in range(N_SEC)]
+WINGS = [(WING_X0[k], WING_X1[k]) for k in range(N_SEC)]
+CORE_INNER = [(CORES[k][1], WING_X0[k]) for k in range(N_SEC)]                     # стена кабина|крыло (с проёмом лифта)
+SEC_WALLS = [(WING_X1[k], CORES[k + 1][0]) for k in range(N_SEC - 1)]              # глухие стены между секциями
+
+
+def core_cx(k):
+    return (CORES[k][0] + CORES[k][1]) / 2.0
+
+
+ROOMS_X0 = WING_X0[0]
+ROOMS_X1 = WING_X1[-1]
 ROOM_DEPTH = IY - (CORR_Y1 + T_CORR)
 ROOM_Y_N = (CORR_Y1 + T_CORR, IY)
 ROOM_Y_S = (-IY, -CORR_Y1 - T_CORR)
 
 ROOT_NAME = "ДОМ_СТАЛИНКА"
 TEX_DIR = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "textures"))
-LAMP_POS = [(-1.0, -13.2), (26.5, -13.2), (-24.6, -13.4), (45.0, -20.0)]     # уличные фонари (x, y)
+LAMP_POS = [(-1.0, -13.2), (26.5, -13.2), (-15.2, -13.3), (45.0, -20.0)]     # уличные фонари (x, y)
 # Деревья расставлены по-живому: вдоль заборов, у домов и по краям площадки, не на проездах, парковке и у магазина
 TREE_POS = [(-44.5, -14.0), (-13.0, -13.8), (2.0, -14.0), (16.5, -14.5), (32.0, -13.6),
             (46.6, -23.5), (-44.0, -22.5), (49.8, -27.0), (88.0, -5.5), (-1.5, -17.2),
@@ -298,6 +316,20 @@ def _mats():
                            grime=(0.03, 0.04, 0.05), gscale=2.2, gpos=(0.42, 0.66)),
         "entr_plate_txt": _mat("Табличка_подъезда_буквы", (0.72, 0.72, 0.66), 0.5,
                                emission=(0.78, 0.80, 0.86), emit_strength=0.38),
+        # --- балконы/лоджии, кондиционеры, тарелки, бельё ---
+        "balc_slab": _mat("Балкон_плита", (0.25, 0.245, 0.23), 0.92, grime=(0.12, 0.115, 0.10), gscale=1.4, gpos=(0.40, 0.64)),
+        "balc_parapet": _mat("Балкон_парапет", (0.22, 0.21, 0.20), 0.88, grime=(0.10, 0.095, 0.085), gscale=1.6, gpos=(0.40, 0.64)),
+        "balc_metal": _mat("Балкон_металл", (0.055, 0.075, 0.065), 0.55, metallic=0.45, grime=(0.06, 0.045, 0.03), gscale=1.6, gpos=(0.42, 0.66)),
+        "balc_frame": _mat("Балкон_рама", (0.38, 0.37, 0.33), 0.6, grime=(0.13, 0.11, 0.08), gscale=1.4, gpos=(0.42, 0.66)),
+        "balc_glass": _mat("Балкон_стекло", (0.035, 0.06, 0.085), 0.08, metallic=0.25),
+        "ac_white": _mat("Кондиционер_корпус", (0.46, 0.46, 0.43), 0.5, grime=(0.14, 0.13, 0.11), gscale=1.8, gpos=(0.42, 0.66)),
+        "ac_dark": _mat("Кондиционер_решётка", (0.04, 0.045, 0.05), 0.6),
+        "dish": _mat("Тарелка_спутниковая", (0.35, 0.36, 0.37), 0.45, metallic=0.35, grime=(0.12, 0.105, 0.085), gscale=2.0, gpos=(0.42, 0.66)),
+        "cloth_w": _mat("Бельё_белое", (0.64, 0.62, 0.57), 0.95, grime=(0.18, 0.17, 0.15), gscale=0.3, gpos=(0.5, 0.7)),
+        "cloth_r": _mat("Бельё_красное", (0.40, 0.065, 0.06), 0.95, grime=(0.14, 0.05, 0.04), gscale=0.3, gpos=(0.5, 0.7)),
+        "cloth_b": _mat("Бельё_синее", (0.075, 0.12, 0.28), 0.95, grime=(0.05, 0.06, 0.09), gscale=0.3, gpos=(0.5, 0.7)),
+        "cloth_g": _mat("Бельё_зелёное", (0.10, 0.22, 0.14), 0.95, grime=(0.06, 0.08, 0.05), gscale=0.3, gpos=(0.5, 0.7)),
+        "cloth_y": _mat("Бельё_жёлтое", (0.48, 0.37, 0.10), 0.95, grime=(0.16, 0.12, 0.05), gscale=0.3, gpos=(0.5, 0.7)),
     }
     for n in range(1, FLOORS + 1):
         c, s = GLOW_COLORS[n]
@@ -511,22 +543,13 @@ def _win_state(n, i, side, wi):
     return 'glass', h
 
 
-def _rooms():
-    out = []
-    x = ROOMS_X0
-    for _ in range(ROOMS_PER_SIDE):
-        out.append((x, x + ROOM_W))
-        x += ROOM_W + T_PART
-    return out
-
-
 def _room_window_x(rx0, rx1):
     return [(rx0 + 0.75, rx0 + 0.75 + WIN_W), (rx1 - 0.75 - WIN_W, rx1 - 0.75)]
 
 
 def _entrances():
-    cs = [(STAIR_X_W[0] + STAIR_X_W[1]) / 2.0, (STAIR_X_E[0] + STAIR_X_E[1]) / 2.0]
-    return [(c - ENTR_W / 2.0, c + ENTR_W / 2.0) for c in cs]
+    """Входные двери подъездов на южном фасаде — по центру каждой лестничной кабины (5 шт.)."""
+    return [(core_cx(k) - ENTR_W / 2.0, core_cx(k) + ENTR_W / 2.0) for k in range(N_SEC)]
 
 
 # ---------- деревья и фонарь ----------
@@ -676,8 +699,8 @@ def add_wires():
 
 
 def add_facade_texts():
-    """Огромные выцветшие трафареты на глухих стенах лестничных клеток:
-    название греха (запад) и римская цифра этажа (восток)."""
+    """Огромные выцветшие трафареты на глухих стенах лестничных кабин над подъездами:
+    на этажах 2–7 слова грехов и римские цифры чередуются по пяти башням-кабинам."""
     M = _mats()
     col = _coll("Надписи_на_фасаде", _coll("Фасад_и_кровля", _root()))
     for o in list(col.objects):
@@ -690,18 +713,21 @@ def add_facade_texts():
         word = SIN_WORDS[n]
         numeral = ROMAN[n]
         L = len(word)
-        size_word = 0.86 if L <= 4 else (0.72 if L <= 6 else (0.62 if L <= 8 else 0.56))
-        sxc = IX - STAIR_L / 2.0          # центр глухой стены лестничной клетки на фасаде
+        size_word = 0.62 if L <= 4 else (0.52 if L <= 6 else (0.46 if L <= 8 else 0.42))
         if n == 1:
             _text_mesh("Надпись_Э1_Слово", word, size_word, paint, col,
-                       (-sxc, HY + 0.006, z0 + 1.45), rot_n, max_width=4.15)
+                       (core_cx(0), HY + 0.006, z0 + 1.45), rot_n, max_width=3.8)
             _text_mesh("Надпись_Э1_Цифра", numeral, 1.55, paint, col,
-                       (sxc, HY + 0.006, z0 + 1.42), rot_n, max_width=2.4)
+                       (core_cx(N_SEC - 1), HY + 0.006, z0 + 1.42), rot_n, max_width=2.4)
         else:
-            _text_mesh("Надпись_Э%d_Слово" % n, word, size_word, paint, col,
-                       (-sxc, -HY - 0.006, z0 + 1.45), rot_s, max_width=4.15)
-            _text_mesh("Надпись_Э%d_Цифра" % n, numeral, 1.95, paint, col,
-                       (sxc, -HY - 0.006, z0 + 1.42), rot_s, max_width=2.6)
+            for k in range(N_SEC):
+                cx = core_cx(k)
+                if k % 2 == 0:
+                    _text_mesh("Надпись_Э%d_Слово_%d" % (n, k + 1), word, size_word, paint, col,
+                               (cx, -HY - 0.006, z0 + 1.42), rot_s, max_width=4.0)
+                else:
+                    _text_mesh("Надпись_Э%d_Цифра_%d" % (n, k + 1), numeral, 1.75, paint, col,
+                               (cx, -HY - 0.006, z0 + 1.42), rot_s, max_width=2.5)
     print("Надписи на фасаде готовы")
 
 
@@ -800,8 +826,8 @@ def build_floor(n):
     # --- 1. Перекрытие: сверху паркет, снизу грязная побелка ---
     holes = []
     if n >= 2:
-        holes.append((STAIR_X_W[0], STAIR_X_W[0] + MID_DEPTH + RUN, -HOLE_Y, HOLE_Y))
-        holes.append((STAIR_X_E[1] - (MID_DEPTH + RUN), STAIR_X_E[1], -HOLE_Y, HOLE_Y))
+        for k in range(N_SEC):
+            holes.append((CORES[k][0], CORES[k][0] + MID_DEPTH + RUN, -HOLE_Y, HOLE_Y))
     slab = _slab_with_holes(-HX, HX, -HY, HY, zs, z0, holes)
     _make_obj("Э%d_Пол" % n, slab, M["floor"], col, material_bottom=M["ceiling"])
 
@@ -823,6 +849,21 @@ def build_floor(n):
                 glow += g
             elif state == "board":
                 boards += _board_boxes(a0, a1, zo0, zo1, sd, h)
+    # окна лестничных клеток на южном фасаде над входами (этажи 2–7)
+    if n >= 2:
+        for k in range(N_SEC):
+            cx = core_cx(k)
+            a0, a1 = cx - 0.95, cx + 0.95
+            zo0, zo1 = z0 + 0.85, z0 + 2.55
+            s_open.append((a0, a1, zo0, zo1))
+            f, g, d = _window_parts(a0, a1, zo0, zo1, "S")
+            frames += f
+            decor += d
+            hh = (n * 31 + k * 17) % 100
+            if hh < 12:
+                boards += _board_boxes(a0, a1, zo0, zo1, "S", hh)
+            else:
+                glass += g
     for (a0, a1) in ((-3.60, -1.90), (1.90, 3.60)):
         zo0, zo1 = z0 + 0.80, z0 + 2.65
         end_open.append((a0, a1, zo0, zo1))
@@ -857,22 +898,18 @@ def build_floor(n):
         _make_obj("Э1_Крыльца_и_козырьки", porch, M["stair"], col)
         _make_obj("Э1_Двери_подъездов", leaves, M["entr_door"], col)
         _make_obj("Э1_Фонари_подъездов", bulbs, M["lamp"], col)
-        # --- подъезды: синие таблички над козырьками (№ 1 западный, № 2 восточный) и в вестибюлях ---
-        # Нумерация квартир — как в жизни, по подъездам: подъезд 1 — кв. 1-63, подъезд 2 — кв. 64-127 (без «несчастливой» 77).
-        pod_info = [("1", "КВ. 1-63", -40.3), ("2", "КВ. 64-127", 40.3)]
+        # --- подъезды 1..5: синие таблички над козырьками и в вестибюлях (сквозная нумерация по этажам) ---
         plates_f, plates_i = [], []
-        for (d0, d1), (pnum, kr, ibx) in zip(_entrances(), pod_info):
+        for k, (d0, d1) in enumerate(_entrances()):
             c = (d0 + d1) / 2.0
-            plates_f.append((c - 1.42, c + 1.42, -HY - 0.040, -HY, 2.98, 3.88))
+            pnum = str(k + 1)
+            ibx = CORES[k][0] + 4.19
+            plates_f.append((c - 1.42, c + 1.42, -HY - 0.040, -HY, 2.98, 3.72))
             plates_i.append((ibx - 0.78, ibx + 0.78, -IY, -IY + 0.022, 1.88, 2.32))
             _text_mesh("Э1_Подъезд_номер_%s" % pnum, "ПОДЪЕЗД " + pnum, 0.27, M["entr_plate_txt"], col,
-                       (c, -HY - 0.046, 3.62), (math.radians(90), 0.0, 0.0), max_width=2.5, extrude=0.004, spacing=1.08)
-            _text_mesh("Э1_Подъезд_кв_%s" % pnum, kr, 0.145, M["entr_plate_txt"], col,
-                       (c, -HY - 0.046, 3.25), (math.radians(90), 0.0, 0.0), max_width=1.55, extrude=0.004, spacing=1.08)
+                       (c, -HY - 0.046, 3.35), (math.radians(90), 0.0, 0.0), max_width=2.5, extrude=0.004, spacing=1.08)
             _text_mesh("Э1_Вестибюль_подъезд_%s" % pnum, "ПОДЪЕЗД " + pnum, 0.15, M["entr_plate_txt"], col,
-                       (ibx, -IY + 0.028, 2.17), (math.radians(90), 0.0, math.radians(180)), max_width=1.32, extrude=0.003, spacing=1.08)
-            _text_mesh("Э1_Вестибюль_кв_%s" % pnum, kr, 0.10, M["entr_plate_txt"], col,
-                       (ibx, -IY + 0.028, 1.99), (math.radians(90), 0.0, math.radians(180)), max_width=1.10, extrude=0.003, spacing=1.08)
+                       (ibx, -IY + 0.028, 2.10), (math.radians(90), 0.0, math.radians(180)), max_width=1.32, extrude=0.003, spacing=1.08)
         _make_obj("Э1_Таблички_подъездов_фасад", plates_f, M["entr_plate"], col)
         _make_obj("Э1_Таблички_подъездов_вестибюль", plates_i, M["entr_plate"], col)
 
@@ -883,19 +920,25 @@ def build_floor(n):
     ext += _wall_y(end_open, IX, HX, -HY, HY, z0, zt)
     _make_obj("Э%d_Стены_наружные" % n, ext, M["ext_base"] if n == 1 else M["ext"], col)
 
-    # --- 3. Стены коридора: низ — масляная краска, верх — облезлая побелка ---
+    # --- 2b. Балконы, лоджии, кондиционеры, спутниковые тарелки и бельё на фасадах (этажи 2–7) ---
+    add_balconies(col, n, z0, plan)
+
+    # --- 3. Стены коридоров (по крыльям секций) и стены лестничных кабин ---
     doors_n = [ap["entry"] for ap in plan if ap["side"] == "N"]
     doors_s = [ap["entry"] for ap in plan if ap["side"] == "S"]
     z_mid = z0 + DADO_H
     corr_low, corr_high = [], []
-    for doors, y0, y1 in ((doors_n, CORR_Y1, CORR_Y1 + T_CORR),
-                          (doors_s, -CORR_Y1 - T_CORR, -CORR_Y1)):
-        op = [(d0, d1, z0, z0 + DOOR_H) for d0, d1 in doors]
-        corr_low += _wall_x(op, ROOMS_X0, ROOMS_X1, y0, y1, z0, z_mid)
-        corr_high += _wall_x(op, ROOMS_X0, ROOMS_X1, y0, y1, z_mid, zt)
-    # стены лестничных клеток: северный участок сплошной, в южном — проём двери лифта (y -4.28..-3.02, h 2.15)
+    for k in range(N_SEC):
+        wx0, wx1 = WINGS[k]
+        for doors, y0, y1 in ((doors_n, CORR_Y1, CORR_Y1 + T_CORR),
+                              (doors_s, -CORR_Y1 - T_CORR, -CORR_Y1)):
+            op = [(d0, d1, z0, z0 + DOOR_H) for (d0, d1) in doors if d0 > wx0 - 0.05 and d1 < wx1 + 0.05]
+            corr_low += _wall_x(op, wx0, wx1, y0, y1, z0, z_mid)
+            corr_high += _wall_x(op, wx0, wx1, y0, y1, z_mid, zt)
+    # стена между кабиной и крылом: проём коридора (y -1..+1) и проём двери лифта (y -4.28..-3.02, h 2.15)
     yh0, yh1 = -3.65 - 0.63, -3.65 + 0.63
-    for (sx0, sx1) in (STAIR_WALL_W, STAIR_WALL_E):
+    for k in range(N_SEC):
+        sx0, sx1 = CORE_INNER[k]
         corr_low.append((sx0, sx1, CORR_Y1, IY, z0, z_mid))
         corr_high.append((sx0, sx1, CORR_Y1, IY, z_mid, zt))
         corr_low.append((sx0, sx1, -IY, yh0, z0, z_mid))
@@ -903,23 +946,29 @@ def build_floor(n):
         corr_high.append((sx0, sx1, -IY, yh0, z_mid, zt))
         corr_high.append((sx0, sx1, yh1, -CORR_Y1, z_mid, zt))
         corr_high.append((sx0, sx1, yh0, yh1, z0 + 2.15, zt))
-    # разделительная стенка между маршами лестницы (как в сталинках) — в обеих клетках
-    for _cs in (STAIR_X_W[0], STAIR_X_E[0] + STAIR_L):
-        _sg = 1.0 if _cs < 0 else -1.0
-        _xa, _xb = sorted((_cs + _sg * MID_DEPTH, _cs + _sg * (MID_DEPTH + RUN)))
+    # глухие стены между секциями (от конца крыла k до кабины k+1)
+    for k in range(N_SEC - 1):
+        bx0, bx1 = SEC_WALLS[k]
+        corr_low.append((bx0, bx1, -IY, IY, z0, z_mid))
+        corr_high.append((bx0, bx1, -IY, IY, z_mid, zt))
+    # разделительная стенка между маршами лестницы (как в сталинках) — в каждой кабине
+    for k in range(N_SEC):
+        _xa = CORES[k][0] + MID_DEPTH
+        _xb = CORES[k][0] + MID_DEPTH + RUN
         corr_low.append((_xa, _xb, -0.08, 0.08, z0, z_mid))
         corr_high.append((_xa, _xb, -0.08, 0.08, z_mid, zt))
     _make_obj("Э%d_Стены_коридор_низ" % n, corr_low, M["corr_low"], col)
     _make_obj("Э%d_Стены_коридор_верх" % n, corr_high, M["corr_high"], col)
 
-    # --- 4. Перегородки между квартирами ---
+    # --- 4. Перегородки между квартирами (только внутри крыла: две малые квартиры на севере) ---
     parts = []
     for side in ("N", "S"):
         aps = [ap for ap in plan if ap["side"] == side]
         y0, y1 = (CORR_Y1 + T_CORR, IY) if side == "N" else (-IY, -CORR_Y1 - T_CORR)
         for i in range(len(aps) - 1):
-            bx0 = aps[i]["x1"]
-            parts.append((bx0, bx0 + T_PART, y0, y1, z0, zt))
+            if aps[i]["sec"] == aps[i + 1]["sec"]:
+                bx0 = aps[i]["x1"]
+                parts.append((bx0, bx0 + T_PART, y0, y1, z0, zt))
     _make_obj("Э%d_Перегородки" % n, parts, M["part"], col)
 
     # --- 5. Двери квартир: все открыты (полотно внутри прихожей рисует apartments.py) ---
@@ -941,9 +990,10 @@ def build_floor(n):
     parapet = []
     hcon = []      # трубы поручней, стойки, балясины, кронштейны: (p0, p1, radius, sides)
     half = H_STORY / 2.0
-    for core_i, cx_start in enumerate((STAIR_X_W[0], STAIR_X_E[0])):
-        _sgn = 1.0 if core_i == 0 else -1.0
-        _base = cx_start if core_i == 0 else (cx_start + STAIR_L)
+    for _k in range(N_SEC):
+        cx_start = CORES[_k][0]
+        _sgn = 1.0
+        _base = cx_start
 
         def U(u, _b=_base, _s=_sgn):
             return _b + _s * u
@@ -1021,6 +1071,152 @@ def build_floor(n):
     print("Этаж %d готов (z=%.2f..%.2f), объектов: %d" % (n, z0, zt, len(col.objects)))
 
 
+def add_balconies(col, n, z0, plan):
+    """Балконы, застеклённые лоджии, кондиционеры, спутниковые тарелки и бельё на фасадах (этажи 2–7).
+    Южный фасад (к улице): у больших квартир — балконы/лоджии у жилых комнат (открытый металл, бетонный парапет
+    или остеклённая лоджия), часть комнат без балкона — с кондиционером или тарелкой. Северный фасад (во двор):
+    редкие кондиционеры и тарелки у малых квартир. Всё детерминировано (random.Random от этажа/секции/комнаты)."""
+    if n < 2:
+        return
+    M = _mats()
+    balc = {"slab": [], "parapet": [], "metal": [], "frame": [], "glass": []}
+    clothes = {"w": [], "r": [], "b": [], "g": [], "y": []}
+    ac, ac_d = [], []
+    dish_v, dish_f = [], []
+    cl_keys = ["w", "r", "b", "g", "y"]
+
+    def window_center(ap, room):
+        ws = room.get("win") or []
+        if not ws:
+            return None
+        if len(ws) > 1:
+            return ap["x0"] + (ws[0] + ws[-1]) / 2.0
+        return ap["x0"] + ws[0]
+
+    for ap in plan:
+        if ap["side"] != "S":
+            continue
+        k = ap["sec"]
+        for ri, r in enumerate(ap["rooms"]):
+            if r["kind"] != "living" or not r.get("win"):
+                continue
+            rnd = random.Random(n * 1310 + k * 97 + ri * 17 + 3)
+            xc = window_center(ap, r)
+            rw = r["u1"] - r["u0"]
+            style = rnd.randrange(100)
+            bw = min(2.75, max(2.15, rw * 0.64))
+            bx0, bx1 = xc - bw / 2.0, xc + bw / 2.0
+            fb = z0 + 0.42          # верх плиты балкона
+            balc["slab"].append((bx0 - 0.14, bx1 + 0.14, -HY - 1.08, -HY, fb - 0.15, fb))
+            for bxx in (bx0 + 0.12, bx1 - 0.25):
+                balc["parapet"].append((bxx, bxx + 0.13, -HY - 0.95, -HY, fb - 0.42, fb - 0.15))
+            yb0, yb1 = -HY - 1.03, -HY - 0.98      # передняя грань ограждения
+            if style < 42:
+                # открытый балкон: бетонный парапет (сталинский) или металлические прутья
+                if style < 16:
+                    balc["parapet"].append((bx0 - 0.06, bx1 + 0.06, -HY - 1.06, -HY - 0.94, fb, fb + 0.92))
+                    balc["metal"].append((bx0 - 0.07, bx1 + 0.07, -HY - 1.08, -HY - 0.93, fb + 0.92, fb + 0.98))
+                    for sx0 in (bx0 - 0.05, bx1 - 0.05):
+                        balc["parapet"].append((sx0, sx0 + 0.10, -HY - 0.95, -HY, fb, fb + 0.92))
+                else:
+                    nb = max(6, int((bx1 - bx0) / 0.14))
+                    for i in range(nb + 1):
+                        bxx = bx0 + (bx1 - bx0) * i / nb
+                        balc["metal"].append((bxx - 0.014, bxx + 0.014, yb0, yb1, fb, fb + 0.94))
+                    balc["metal"].append((bx0 - 0.04, bx1 + 0.04, -HY - 1.07, -HY - 0.96, fb + 0.94, fb + 1.0))
+                    balc["metal"].append((bx0 - 0.04, bx1 + 0.04, -HY - 1.07, -HY - 0.96, fb + 0.02, fb + 0.07))
+                    for sx0 in (bx0 - 0.035, bx1 - 0.005):
+                        nb2 = 5
+                        for i in range(nb2 + 1):
+                            byy = -HY - 1.0 + 0.98 * i / nb2
+                            balc["metal"].append((sx0, sx0 + 0.04, byy - 0.014, byy + 0.014, fb, fb + 0.94))
+                        balc["metal"].append((sx0, sx0 + 0.04, -HY - 1.05, -HY, fb + 0.94, fb + 1.0))
+                # бельё на переднем ограждении
+                if style % 3 != 0:
+                    cx_ = bx0 + 0.25
+                    lap = 0
+                    while cx_ + 0.35 < bx1 - 0.15 and lap < 5:
+                        cw_ = rnd.uniform(0.32, 0.62)
+                        cd_ = rnd.uniform(0.45, 0.85)
+                        if cx_ + cw_ > bx1 - 0.10:
+                            break
+                        clothes[cl_keys[rnd.randrange(5)]].append(
+                            (cx_, cx_ + cw_, -HY - 1.10, -HY - 1.075, fb + 0.98 - cd_, fb + 0.97))
+                        cx_ += cw_ + rnd.uniform(0.05, 0.22)
+                        lap += 1
+                if style % 5 == 1:
+                    dx_ = bx1 - 0.45
+                    _add_cone(dish_v, dish_f, (dx_, -HY - 0.75, fb + 0.80), (dx_ + 0.28, -HY - 1.02, fb + 1.12), 0.30, 0.10, 10)
+                    _add_cone(dish_v, dish_f, (dx_, -HY - 0.60, fb), (dx_, -HY - 0.72, fb + 0.86), 0.022, 0.022, 5)
+            elif style < 78:
+                # застеклённая лоджия: бетонный низ + рама со стеклом до z0+2.36 + крыша
+                gh = 2.36
+                balc["parapet"].append((bx0 - 0.06, bx1 + 0.06, -HY - 1.07, -HY - 0.95, fb, fb + 0.86))
+                for sx0 in (bx0 - 0.05, bx1 - 0.05):
+                    balc["parapet"].append((sx0, sx0 + 0.10, -HY - 0.96, -HY, fb, fb + 0.86))
+                balc["glass"].append((bx0, bx1, -HY - 1.03, -HY - 0.995, fb + 0.90, z0 + gh - 0.05))
+                for sx0 in (bx0 - 0.005, bx1 - 0.03):
+                    balc["glass"].append((sx0, sx0 + 0.035, -HY - 0.95, -HY - 0.02, fb + 0.90, z0 + gh - 0.05))
+                balc["frame"].append((bx0 - 0.04, bx1 + 0.04, -HY - 1.06, -HY - 0.96, fb + 0.86, fb + 0.92))
+                balc["frame"].append((bx0 - 0.04, bx1 + 0.04, -HY - 1.06, -HY - 0.96, z0 + gh - 0.07, z0 + gh))
+                nm = 3 + ((style // 3) % 2)
+                for i in range(nm + 1):
+                    bxx = bx0 + (bx1 - bx0) * i / nm
+                    balc["frame"].append((bxx - 0.03, bxx + 0.03, -HY - 1.055, -HY - 0.985, fb + 0.90, z0 + gh - 0.05))
+                balc["frame"].append((bx0 - 0.04, bx1 + 0.04, -HY - 1.05, -HY - 0.99, fb + 1.55, fb + 1.62))
+                for sx0 in (bx0 - 0.04, bx1 - 0.02):
+                    balc["frame"].append((sx0, sx0 + 0.06, -HY - 0.98, -HY - 0.90, fb + 0.90, z0 + gh - 0.05))
+                balc["slab"].append((bx0 - 0.12, bx1 + 0.12, -HY - 1.10, -HY, z0 + gh, z0 + gh + 0.09))
+                if style % 4 == 2:
+                    dx_ = bx0 + 0.35
+                    _add_cone(dish_v, dish_f, (dx_, -HY - 0.70, fb + 0.55), (dx_ - 0.25, -HY - 1.00, fb + 0.86), 0.29, 0.10, 10)
+                    _add_cone(dish_v, dish_f, (dx_, -HY - 0.60, fb), (dx_, -HY - 0.68, fb + 0.62), 0.022, 0.022, 5)
+            else:
+                # без балкона: кондиционер под окном или спутниковая тарелка на стене
+                if style < 92:
+                    ax0, ax1 = xc - 0.42, xc + 0.42
+                    az0 = z0 + 0.16
+                    ac.append((ax0, ax1, -HY - 0.34, -HY, az0, az0 + 0.52))
+                    ac_d.append((ax0 + 0.07, ax1 - 0.07, -HY - 0.352, -HY - 0.335, az0 + 0.08, az0 + 0.44))
+                    for bx_ in (ax0 + 0.06, ax1 - 0.10):
+                        ac_d.append((bx_, bx_ + 0.04, -HY - 0.32, -HY, az0 - 0.24, az0))
+                else:
+                    dx_ = xc + 0.55
+                    _add_cone(dish_v, dish_f, (dx_, -HY - 0.10, z0 + 1.55), (dx_ + 0.22, -HY - 0.42, z0 + 1.80), 0.30, 0.10, 10)
+                    _add_cone(dish_v, dish_f, (dx_, -HY, z0 + 1.15), (dx_, -HY - 0.16, z0 + 1.55), 0.022, 0.022, 5)
+    # северный фасад: редкие кондиционеры и тарелки у малых квартир
+    for ap in plan:
+        if ap["side"] != "N":
+            continue
+        k = ap["sec"]
+        rnd = random.Random(n * 733 + k * 53 + (ap["idx"] % 2) * 29 + 11)
+        for win in ap["windows"]:
+            xc = (win["xa"] + win["xb"]) / 2.0
+            roll = rnd.randrange(100)
+            if roll < 9:
+                ax0, ax1 = xc - 0.42, xc + 0.42
+                az0 = z0 + 0.16
+                ac.append((ax0, ax1, HY, HY + 0.34, az0, az0 + 0.52))
+                ac_d.append((ax0 + 0.07, ax1 - 0.07, HY + 0.335, HY + 0.352, az0 + 0.08, az0 + 0.44))
+                for bx_ in (ax0 + 0.06, ax1 - 0.10):
+                    ac_d.append((bx_, bx_ + 0.04, HY, HY + 0.32, az0 - 0.24, az0))
+            elif roll < 13:
+                dx_ = xc + 0.5
+                _add_cone(dish_v, dish_f, (dx_, HY + 0.10, z0 + 1.55), (dx_ - 0.20, HY + 0.42, z0 + 1.80), 0.30, 0.10, 10)
+                _add_cone(dish_v, dish_f, (dx_, HY, z0 + 1.15), (dx_, HY + 0.16, z0 + 1.55), 0.022, 0.022, 5)
+    for key in ("slab", "parapet", "metal", "frame", "glass"):
+        if balc[key]:
+            _make_obj("Э%d_Балконы_%s" % (n, key), balc[key], M["balc_" + key], col)
+    for ck, lst in clothes.items():
+        if lst:
+            _make_obj("Э%d_Бельё_%s" % (n, ck), lst, M["cloth_" + ck], col)
+    if ac:
+        _make_obj("Э%d_Кондиционеры" % n, ac, M["ac_white"], col)
+        _make_obj("Э%d_Кондиционеры_решётки" % n, ac_d, M["ac_dark"], col)
+    if dish_v:
+        _mesh_obj("Э%d_Тарелки_спутниковые" % n, dish_v, dish_f, M["dish"], col)
+
+
 def finish_top():
     """Цоколь с проёмами под подъезды, пилястры, пояса, карниз, кровля, парапет."""
     M = _mats()
@@ -1045,15 +1241,12 @@ def finish_top():
         _ring_out(belts, 0.07, zb0, zb1)
     _make_obj("Пояса_межэтажные", belts, M["decor"], col)
 
-    # --- Пилястры ---
+    # --- Пилястры (на границах секций и по углам) ---
     pil = []
     z_p0, z_p1 = 0.80, 22.66
-    import apartments
-    bxs = apartments.partition_centers()
-    xs = [-HX + 0.40, STAIR_WALL_W[0] + T_STAIR / 2.0]
-    for i in (1, 3, 5, 7):
-        xs.append(bxs[i])
-    xs.append(STAIR_WALL_E[0] + T_STAIR / 2.0)
+    xs = [-HX + 0.40]
+    for k in range(N_SEC - 1):
+        xs.append((SEC_WALLS[k][0] + SEC_WALLS[k][1]) / 2.0)
     xs.append(HX - 0.40)
     for xc in xs:
         pil.append((xc - 0.28, xc + 0.28, HY - 0.02, HY + 0.10, z_p0, z_p1))

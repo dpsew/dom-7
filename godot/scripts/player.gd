@@ -27,7 +27,7 @@ var game: Node = null
 
 func _ready() -> void:
 	var args := OS.get_cmdline_user_args()
-	auto_mode = ("--screenshot" in args) or ("--autotest" in args)
+	auto_mode = ("--screenshot" in args) or ("--autotest" in args) or ("--bench" in args)
 	var shape := CapsuleShape3D.new()
 	shape.radius = 0.30
 	shape.height = 1.80
@@ -37,17 +37,26 @@ func _ready() -> void:
 
 	camera = Camera3D.new()
 	camera.position = Vector3(0.0, EYE_LOCAL_Y, 0.0)
-	camera.fov = 74.0
+	camera.fov = 72.0
 	camera.near = 0.04
 	camera.far = 260.0
+	# мягкое дальнее размытие (эффект глубины резкости «как в кино»)
+	var cam_attr := CameraAttributesPractical.new()
+	cam_attr.dof_blur_far_enabled = true
+	cam_attr.dof_blur_far_distance = 36.0
+	cam_attr.dof_blur_far_transition = 18.0
+	cam_attr.dof_blur_amount = 0.055
+	camera.attributes = cam_attr
 	add_child(camera)
 
 	flashlight = SpotLight3D.new()
 	flashlight.position = Vector3(0.22, -0.18, 0.06)
 	flashlight.light_color = Color(1.0, 0.93, 0.80)
 	flashlight.light_energy = 7.5
-	flashlight.spot_range = 24.0
-	flashlight.spot_angle = 27.0
+	flashlight.light_specular = 0.6
+	flashlight.light_volumetric_fog_energy = 2.6
+	flashlight.spot_range = 26.0
+	flashlight.spot_angle = 28.0
 	flashlight.spot_angle_attenuation = 0.85
 	flashlight.spot_attenuation = 0.7
 	flashlight.shadow_enabled = true

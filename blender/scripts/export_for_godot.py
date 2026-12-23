@@ -355,16 +355,16 @@ try:
             _de = _grp.get("doors", [0.0, 0.0])
             apt_doors.append([round(_ap["x0"] + _de[0], 3), round(_ap["x0"] + _de[1], 3),
                               -1 if _side == "N" else 1, _num])
-    # почтовые ящики в обоих вестибюлях 1-го этажа (4×5 в каждом)
+    # почтовые ящики в вестибюлях всех 5 подъездов 1-го этажа (4×5 в каждом подъезде, номера 1..100)
     _yw = -_hg.IY + 0.035
-    for _sgn in (1, -1):
-        _bx0 = 39.65 if _sgn > 0 else -40.95
+    for _k in range(_hg.N_SEC):
+        _bx0 = _hg.CORES[_k][0] + 3.54
         for _r in range(4):
             for _c in range(5):
                 _cx = _bx0 + (_c + 0.5) * (1.30 / 5.0)
                 _cy = 0.95 + (_r + 0.5) * ((1.78 - 0.95) / 4.0)
                 _mz = -(_yw + 0.075)
-                _bnum = (1 if _sgn > 0 else 21) + _r * 5 + _c
+                _bnum = _k * 20 + _r * 5 + _c + 1
                 mailboxes.append([round(_cx, 3), round(_cy, 3), round(_mz, 3), _bnum])
     _out = os.path.join(_GAME, "godot", "scripts", "apartment_lights.json")
     with open(_out, "w", encoding="utf-8") as _f:

@@ -57,13 +57,12 @@ def _floors_mats():
 # ---------------- номер этажа ----------------
 # (ковры на стенах коридоров убраны — не зашли по стилю)
 def _floor_number(col, n, z0, M, paint):
-    """Большая цифра этажа и слово «ЭТАЖ» на стене лестничной клетки (северная половина, обе клетки)."""
+    """Большая цифра этажа и слово «ЭТАЖ» на стене лестничной кабины у лифта (в каждом из 5 подъездов)."""
     R90 = math.radians(90)
-    SX = hg.IX - hg.STAIR_L
-    for side in (+1, -1):
-        x = SX + 0.004 if side > 0 else -SX - 0.004
-        rot = (R90, 0.0, R90 if side > 0 else -R90)
-        tag = "в" if side > 0 else "з"
+    for k in range(hg.N_SEC):
+        x = hg.CORES[k][1] - 0.004
+        rot = (R90, 0.0, -R90)
+        tag = str(k + 1)
         hg._text_mesh("Э%d_Номер_этажа_%s_цифра" % (n, tag), str(n), 0.82, paint, col,
                       (x, 1.95, z0 + 2.08), rot, max_width=0.60, extrude=0.003)
         hg._text_mesh("Э%d_Номер_этажа_%s_слово" % (n, tag), "ЭТАЖ", 0.21, paint, col,
@@ -98,42 +97,43 @@ def _apartment_plates(col, n, z0, M):
 
 # ---------------- мусоропровод ----------------
 def _chute(col, n, z0, M):
-    """Мусоропровод в юго-восточном/юго-западном углу торцевой стены лестничной клетки:
-    ствол во всю высоту, люк с рычагом и петлями, надпись «МУСОРОПРОВОД», мокрое пятно на полу."""
+    """Мусоропровод в северо-западном углу каждой лестничной кабины (западная стена кабины):
+    ствол во всю высоту, люк с рычагом и петлями, надпись «МУСОРОВОД», мокрое пятно на полу."""
     R90 = math.radians(90)
     yc = -4.72
+    side = -1
 
-    def X(side, d, wx):
+    def X(d, wx):
         return wx - side * d
 
-    def XR(side, wx, a, b):
-        xa, xb = X(side, a, wx), X(side, b, wx)
+    def XR(a, b, wx):
+        xa, xb = X(a, wx), X(b, wx)
         return (min(xa, xb), max(xa, xb))
 
-    for side in (+1, -1):
-        tag = "в" if side > 0 else "з"
-        wx = side * hg.IX
-        pipe = [(*XR(side, wx, 0.0, 0.32), yc - 0.16, yc + 0.16, z0, z0 + 3.0)]
+    for k in range(hg.N_SEC):
+        tag = str(k + 1)
+        wx = hg.CORES[k][0]
+        pipe = [(*XR(0.0, 0.32, wx), yc - 0.16, yc + 0.16, z0, z0 + 3.0)]
         hg._make_obj("Э%d_Мусоропровод_ствол_%s" % (n, tag), pipe, M["chute_pipe"], col)
-        hatch = [(*XR(side, wx, 0.32, 0.355), yc - 0.26, yc + 0.26, z0 + 0.94, z0 + 1.40)]
+        hatch = [(*XR(0.32, 0.355, wx), yc - 0.26, yc + 0.26, z0 + 0.94, z0 + 1.40)]
         hg._make_obj("Э%d_Мусоропровод_люк_%s" % (n, tag), hatch, M["chute_hatch"], col)
         details = [
-            (*XR(side, wx, 0.355, 0.385), yc - 0.19, yc + 0.19, z0 + 1.27, z0 + 1.32),   # рычаг
-            (*XR(side, wx, 0.355, 0.385), yc - 0.025, yc + 0.025, z0 + 1.03, z0 + 1.29),   # ножка рычага
-            (*XR(side, wx, 0.355, 0.378), yc - 0.25, yc - 0.21, z0 + 0.98, z0 + 1.36),   # петля
-            (*XR(side, wx, 0.355, 0.378), yc + 0.21, yc + 0.25, z0 + 0.98, z0 + 1.36),   # петля
+            (*XR(0.355, 0.385, wx), yc - 0.19, yc + 0.19, z0 + 1.27, z0 + 1.32),   # рычаг
+            (*XR(0.355, 0.385, wx), yc - 0.025, yc + 0.025, z0 + 1.03, z0 + 1.29),   # ножка рычага
+            (*XR(0.355, 0.378, wx), yc - 0.25, yc - 0.21, z0 + 0.98, z0 + 1.36),   # петля
+            (*XR(0.355, 0.378, wx), yc + 0.21, yc + 0.25, z0 + 0.98, z0 + 1.36),   # петля
             # тёмная рамка-обрамление люка на стволе
-            (*XR(side, wx, 0.32, 0.372), yc - 0.31, yc + 0.31, z0 + 1.40, z0 + 1.44),
-            (*XR(side, wx, 0.32, 0.372), yc - 0.31, yc + 0.31, z0 + 0.90, z0 + 0.94),
-            (*XR(side, wx, 0.32, 0.372), yc - 0.31, yc - 0.26, z0 + 0.94, z0 + 1.40),
-            (*XR(side, wx, 0.32, 0.372), yc + 0.26, yc + 0.31, z0 + 0.94, z0 + 1.40),
+            (*XR(0.32, 0.372, wx), yc - 0.31, yc + 0.31, z0 + 1.40, z0 + 1.44),
+            (*XR(0.32, 0.372, wx), yc - 0.31, yc + 0.31, z0 + 0.90, z0 + 0.94),
+            (*XR(0.32, 0.372, wx), yc - 0.31, yc - 0.26, z0 + 0.94, z0 + 1.40),
+            (*XR(0.32, 0.372, wx), yc + 0.26, yc + 0.31, z0 + 0.94, z0 + 1.40),
         ]
         hg._make_obj("Э%d_Мусоропровод_детали_%s" % (n, tag), details, M["chute_dark"], col)
         tx = wx - side * 0.008
-        rot = (R90, 0.0, R90 if side < 0 else -R90)
+        rot = (R90, 0.0, R90)
         hg._text_mesh("Э%d_Надпись_мусоропровод_%s" % (n, tag), "МУСОРОПРОВОД", 0.085, M["chute_sign"], col,
                       (tx, -4.06, z0 + 1.62), rot, max_width=0.86, extrude=0.002)
-        stain = [(*XR(side, wx, 0.0, 0.95), yc - 0.46, yc + 0.48, z0 + 0.001, z0 + 0.004)]
+        stain = [(*XR(0.0, 0.95, wx), yc - 0.46, yc + 0.48, z0 + 0.001, z0 + 0.004)]
         hg._make_obj("Э%d_Пятно_мусоропровод_%s" % (n, tag), stain, M["chute_stain"], col)
 
 
@@ -222,23 +222,15 @@ def _landing_clutter(col, n, z0, M):
     if n < 2:
         return
     variant = (n - 2) % 3
-    # хлам у стен лестничных клеток (западная x -44.49..-39.39, восточная x 39.39..44.49, в стороне от лестницы и лифта)
-    west_boxes = _boxes_cluster(-43.75, -43.15, 5.9, 6.5, z0, 2)
-    west_bag = _bag_cluster(-42.7, 8.3, z0)
-    east_boxes = _boxes_cluster(43.15, 43.75, 5.9, 6.5, z0, 2)
-    east_bag = _bag_cluster(42.7, 8.3, z0)
-    if variant == 0:
-        hg._make_obj("Э%d_Хлам_запад" % n, west_boxes, M["carton"], col)
-        hg._make_obj("Э%d_Хлам_восток" % n, east_bag, M["bag"], col)
-    elif variant == 1:
-        hg._make_obj("Э%d_Хлам_запад" % n, west_bag, M["bag"], col)
-        hg._make_obj("Э%d_Хлам_восток" % n, east_boxes, M["carton"], col)
-    else:
-        b1 = _boxes_cluster(-43.75, -43.15, 5.9, 6.5, z0, 1)
-        b2 = _boxes_cluster(43.15, 43.75, 5.9, 6.5, z0, 2)
-        hg._make_obj("Э%d_Хлам_запад" % n, west_bag, M["bag"], col)
-        hg._make_obj("Э%d_Хлам_восток" % n, b2, M["carton"], col)
-        hg._make_obj("Э%d_Хлам_запад_коробка" % n, b1, M["carton"], col)
+    # хлам в северной части каждой лестничной кабины (за лестницей, в стороне от лифта и прохода)
+    for k in range(hg.N_SEC):
+        x0 = hg.CORES[k][0]
+        kind = (k * 2 + variant) % 3
+        if kind == 0:
+            hg._make_obj("Э%d_Хлам_%d_коробки" % (n, k + 1),
+                         _boxes_cluster(x0 + 0.74, x0 + 1.34, 5.9, 6.5, z0, 1 + (variant % 2)), M["carton"], col)
+        elif kind == 1:
+            hg._make_obj("Э%d_Хлам_%d_пакет" % (n, k + 1), _bag_cluster(x0 + 1.79, 8.3, z0), M["bag"], col)
 
 
 # ---------------- лифты на каждом этаже ----------------
@@ -247,11 +239,11 @@ def _elevators(col, n, z0, M, PM):
     проёмом в стене (на 7-м этаже — тёмная, с красным отсветом по контуру), панель вызова, табло, электрощиток.
     Раздвижные двери — динамические: рисуются и анимируются в Godot по кнопкам этажей."""
     R90 = math.radians(90)
-    SX = hg.IX - hg.STAIR_L
     yc = -3.65
-    for side in (+1, -1):
-        wx = SX if side > 0 else -SX
-        tag = "в" if side > 0 else "з"
+    for k in range(hg.N_SEC):
+        side = -1
+        wx = hg.CORES[k][1]
+        tag = str(k + 1)
 
         def X(d):
             return wx + side * d
@@ -370,11 +362,11 @@ def _vandal_666(col, n, z0, M, PM):
     hg._text_mesh("Э6_Граффити_666_коридор", "666", 0.95, PM["graf_red"], col,
                   (-33.50, -hg.CORR_Y1 + 0.0075, z0 + 1.95), (R90, 0.0, math.radians(180)),
                   max_width=2.15, extrude=0.004, spacing=1.1)
-    # 2) приписанное красное «66» к напечатанной цифре «6» на стенах лестничных клеток (вместе — «666»)
-    hg._text_mesh("Э6_Граффити_666_лестница_в", "66", 0.82, PM["graf_red"], col,
-                  (SX + 0.010, 2.86, z0 + 2.08), (R90, 0.0, R90), max_width=1.18, extrude=0.003, spacing=1.05)
-    hg._text_mesh("Э6_Граффити_666_лестница_з", "66", 0.82, PM["graf_red"], col,
-                  (-SX - 0.010, 1.04, z0 + 2.08), (R90, 0.0, R(-90)), max_width=1.18, extrude=0.003, spacing=1.05)
+    # 2) приписанное красное «66» к напечатанной цифре «6» на стене лестничной кабины у лифта (вместе — «666»)
+    for k in range(hg.N_SEC):
+        cx1 = hg.CORES[k][1]
+        hg._text_mesh("Э6_Граффити_666_лестница_%d" % (k + 1), "66", 0.82, PM["graf_red"], col,
+                      (cx1 - 0.010, 2.86, z0 + 2.08), (R90, 0.0, R(-90)), max_width=1.18, extrude=0.003, spacing=1.05)
 
 
 # ---------------- коврик у двери ГГ (6-й этаж) ----------------
@@ -405,4 +397,4 @@ def add_floor_details(col, n):
     _radiators(col, n, z0, M)
     _sill_bottles(col, n, z0, M)
     _landing_clutter(col, n, z0, M)
-    print("Этаж %d: номер этажа, таблички квартир (20), лифты, мусоропровод, радиаторы, хлам" % n)
+    print("Этаж %d: номер этажа, таблички квартир (15), лифты, мусоропровод, радиаторы, хлам" % n)
