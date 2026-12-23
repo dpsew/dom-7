@@ -273,7 +273,7 @@ func _ready() -> void:
 func _apply_hd_ui() -> void:
 	# Рендер 1280×720, MSAA 4x + FXAA; интерфейс (сверстан под 854×480) масштабируем в 1.5 раза.
 	# Слой пост-обработки (post_layer) не масштабируем — он читает экран целиком.
-	get_viewport().msaa_3d = Viewport.MSAA_4X
+	get_viewport().msaa_3d = Viewport.MSAA_2X
 	get_viewport().screen_space_aa = Viewport.SCREEN_SPACE_AA_FXAA
 	for c in get_children():
 		if c is CanvasLayer and c != post_layer:
@@ -319,6 +319,7 @@ func _tune_materials() -> void:
 	# Возвращаем материалам цветовые множители из Blender (они теряются при экспорте в glTF).
 	var seen := {}
 	var n_tuned := 0
+	var n_norm := 0
 	for node in houses.find_children("*", "MeshInstance3D", true, false):
 		var mi := node as MeshInstance3D
 		if mi.mesh == null:
@@ -352,13 +353,37 @@ func _tune_materials() -> void:
 					sm.emission_energy_multiplier = 1.15
 				elif "Район_окно_холодный" in nm:
 					sm.emission_energy_multiplier = 1.05
+				elif "Магазин_" in nm and sm.emission_enabled:
+					# витрина/вывеска «Шестёрочки»: приглушаем эмиссию, чтобы ACES+bloom не выжигали фасад в белое
+					sm.emission_energy_multiplier *= 0.42
 				elif not tinted:
 					# живые, чуть более яркие и насыщенные цвета (стилистика MiSide) — поднимаем альбедо базовых материалов
 					var ac := sm.albedo_color
 					sm.albedo_color = Color(minf(1.0, ac.r * 1.14 + 0.01), minf(1.0, ac.g * 1.14 + 0.01), minf(1.0, ac.b * 1.14 + 0.01), ac.a)
 				if sm.albedo_texture != null and sm.roughness > 0.8:
 					sm.roughness = 0.8      # сухие матовые поверхности чуть мягче бликуют
-	print("materials total: ", seen.size(), " tinted: ", n_tuned)
+				# 3D-рельеф (normal-map): из имени встроенной текстуры dom_stalinka_tex_xxx.png -> normals/tex_xxx_n.png
+				var ntex: Texture2D = null
+				if sm.albedo_texture != null:
+					var ap: String = sm.albedo_texture.resource_path
+					var fname: String = ap.get_file()
+					if fname.begins_with("dom_stalinka_"):
+						fname = fname.substr(13)
+					if fname.ends_with(".png"):
+						fname = fname.substr(0, fname.length() - 4)
+					var npath := "res://assets/textures/normals/" + fname + "_n.png"
+					if ResourceLoader.exists(npath):
+						ntex = load(npath)
+				elif "краска" in nm:
+					var npath2 := "res://assets/textures/normals/noise_plaster_n.png"
+					if ResourceLoader.exists(npath2):
+						ntex = load(npath2)
+				if ntex != null:
+					sm.normal_enabled = true
+					sm.normal_texture = ntex
+					sm.normal_scale = 0.55 if "краска" in nm else 1.0
+					n_norm += 1
+	print("materials total: ", seen.size(), " tinted: ", n_tuned, " normal-maps: ", n_norm)
 
 
 func _add_ramp(p_low: Vector3, p_high: Vector3, width: float, thick: float) -> void:
@@ -479,7 +504,7 @@ func _setup_lights() -> void:
 	moon.look_at(moon.position + Vector3(-0.47, -0.47, -0.67), Vector3.UP)
 
 	# Уличные фонари (Blender: x, y, z=4.88 -> Godot: x, 4.88, -(y-1.23))
-	for p in [Vector3(-1.0, 4.88, 14.43), Vector3(26.5, 4.88, 14.43), Vector3(-15.2, 4.88, 14.53), Vector3(45.0, 4.88, 21.23)]:
+	for p in [Vector3(-1.0, 4.88, 14.43), Vector3(26.5, 4.88, 14.43), Vector3(-18.4, 4.88, 14.53), Vector3(45.0, 4.88, 21.23)]:
 		var sl := _add_omni(p, Color(0.58, 0.72, 1.0), 9.5, 28.0, true, 1.15)
 		sl.light_volumetric_fog_energy = 2.2
 	# Фонари вдоль улицы к магазину (Blender x = 76, 98, 120, 142; y = -35.55)
@@ -500,9 +525,9 @@ func _setup_lights() -> void:
 	corridor_lights.append(fire_l)
 
 	# Магазин «ШЕСТЁРОЧКА» (сдвинут дальше по улице на +46 м: x≈102..116): тёпло-белый свет у входа и засветка вывески
-	_add_omni(Vector3(99.6, 2.15, 15.0), Color(1.0, 0.86, 0.64), 7.2, 17.5, false, 1.25)
-	_add_omni(Vector3(101.3, 3.95, 15.0), Color(1.0, 0.82, 0.45), 3.2, 15.5, false, 1.35)
-	_add_omni(Vector3(101.2, 2.6, 19.6), Color(0.55, 0.85, 0.60), 1.9, 9.5, false, 1.4)   # отсвет от южной витрины
+	_add_omni(Vector3(99.6, 2.15, 15.0), Color(1.0, 0.86, 0.64), 3.6, 17.5, false, 1.25)
+	_add_omni(Vector3(101.3, 3.95, 15.0), Color(1.0, 0.82, 0.45), 1.0, 15.5, false, 1.35)
+	_add_omni(Vector3(101.2, 2.6, 19.6), Color(0.55, 0.85, 0.60), 0.9, 9.5, false, 1.4)   # отсвет от южной витрины
 
 	# Свет в комнате ГГ на 6-м этаже (+16.5 м; Blender: x, y, z -> Godot: x, z+16.5, -y)
 	_add_omni(Vector3(-30.391, 17.65, 8.62), Color(0.35, 0.58, 1.0), 1.95, 7.0, false, 1.45)  # монитор
@@ -2343,13 +2368,13 @@ func _run_screenshot_tour() -> void:
 	# 2. подъезд № 2 снаружи (синяя табличка над козырьком, окна лестничной клетки)
 	await _take("02_podezd.png", Vector3(-23.0, 1.78, 16.4), Vector3(-24.144, 2.45, 10.0), false)
 	# 3. фасад между подъездами: граффити «ЦОЙ ЖИВ» на рустованном 1-м этаже
-	await _take("03_fasade_graffiti.png", Vector3(-12.6, 1.72, 14.6), Vector3(-15.35, 1.55, 10.0), false)
+	await _take("03_fasade_graffiti.png", Vector3(-15.25, 1.95, 15.4), Vector3(-15.25, 1.55, 10.0), false)
 	# 4. вестибюль подъезда 1: лифт, граффити рядом, электрощиток
 	await _take("04_vestibul_lift.png", Vector3(-41.6, 1.62, 2.1), Vector3(-39.44, 1.42, 3.75), true)
 	# 5. листок «ЛИФТ РАБОТАЕТ» на двери лифта (крупно, фонарик приглушён)
-	player.flashlight.light_energy = 3.0
+	player.flashlight.light_energy = 2.2
 	await _take("05_lift_paper.png", Vector3(-41.02, 1.58, 2.92), Vector3(-39.44, 1.50, 3.36), true)
-	player.flashlight.light_energy = 7.5
+	player.flashlight.light_energy = 5.0
 	# 6. вестибюль: почтовые ящики на южной стене
 	await _take("06_vestibul_mail.png", Vector3(-40.3, 1.62, 7.2), Vector3(-40.3, 1.34, 9.49), true)
 	# 7. коридор 1-го этажа (крыло подъезда 1): записка, граффити, бутылка, свет из-под дверей
@@ -2382,12 +2407,12 @@ func _run_screenshot_tour() -> void:
 	# 16. лестница, кабина подъезда 1, 1-й этаж
 	await _take("16_lestnica.png", Vector3(-37.5, 1.68, 0.12), Vector3(-43.8, 1.30, 0.25), true)
 	# 17. лестничная кабина 2-го этажа: номер этажа на стене у лифта, перила
-	player.flashlight.light_energy = 3.2
+	player.flashlight.light_energy = 2.4
 	await _take("17_lestnica_2etazh.png", Vector3(-42.3, 4.92, -2.25), Vector3(-39.42, 5.28, -1.95), true)
 	# 18. коридор 2-го этажа: табличка с номером квартиры у двери (крупно)
 	await _take("18_koridor2_nomera.png", Vector3(-35.75, 4.88, -0.25), Vector3(-36.675, 4.86, -0.99), true)
 	# 19. мусоропровод в лестничной кабине 2-го этажа
-	player.flashlight.light_energy = 4.5
+	player.flashlight.light_energy = 3.2
 	await _take("19_musoroprovod.png", Vector3(-41.15, 4.92, 3.25), Vector3(-44.35, 4.60, 4.65), true)
 	# 20. радиатор и бутылки на подоконнике торцевого окна (лестничная кабина 3-го этажа)
 	await _take("20_radiator_okno.png", Vector3(-42.15, 8.22, -1.55), Vector3(-44.35, 7.55, -2.90), true)
@@ -2396,7 +2421,7 @@ func _run_screenshot_tour() -> void:
 	# 22. магазин «ШЕСТЁРОЧКА» (дальше по улице: x≈102..116; камера со стороны парковки)
 	await _take("22_shesterochka.png", Vector3(96.0, 2.4, 14.8), Vector3(102.0, 2.7, 14.9), false)
 	# 23. ларёк «ПИВО» у подъезда 2
-	player.flashlight.light_energy = 5.5
+	player.flashlight.light_energy = 3.8
 	await _take("23_kiosk_pivo.png", Vector3(-16.2, 2.05, 11.9), Vector3(-20.25, 1.30, 14.3), true)
 	# 24. мусорная площадка у южного выезда
 	await _take("24_musorka.png", Vector3(16.0, 2.1, 20.4), Vector3(25.3, 0.7, 22.4), true)
@@ -2404,7 +2429,7 @@ func _run_screenshot_tour() -> void:
 	await _take("25_ploshchadka.png", Vector3(2.0, 2.1, 13.0), Vector3(9.0, 0.7, 17.5), true)
 	# 26. гаражи вдоль юго-западного забора и разобранная машина
 	await _take("26_garazhi.png", Vector3(-9.0, 2.1, 15.0), Vector3(-27.5, 1.2, 21.2), true)
-	player.flashlight.light_energy = 7.5
+	player.flashlight.light_energy = 5.0
 	# 27. вид через дорогу: панельки спального района
 	await _take("27_panelki.png", Vector3(-3.0, 2.6, 17.5), Vector3(6.0, 8.0, 54.0), false)
 	# 28. путь к магазину: улица с фонарями, остановкой и деревьями, впереди — огни «ШЕСТЁРОЧКИ»
@@ -2415,18 +2440,18 @@ func _run_screenshot_tour() -> void:
 	await _take("29_lift_7etazh.png", Vector3(-41.6, 21.42, 2.1), Vector3(-39.44, 21.22, 3.75), false)
 	_lift_force(0, 1, false)
 	# 30. 6-й этаж: «666» на стене коридора рядом с дверью квартиры ГГ
-	player.flashlight.light_energy = 5.0
+	player.flashlight.light_energy = 3.6
 	await _take("30_666_koridor.png", Vector3(-36.0, 18.12, 0.15), Vector3(-33.5, 18.42, 0.993), true)
 	# 31. 6-й этаж: «6» + приписанное «66» на стене лестничной кабины
-	player.flashlight.light_energy = 3.2
+	player.flashlight.light_energy = 2.4
 	await _take("31_666_lestnica.png", Vector3(-41.4, 18.12, -2.2), Vector3(-39.42, 18.55, -2.45), true)
 	# 32. 6-й этаж: лифт ГГ — красное «66» на панели вызова
-	player.flashlight.light_energy = 5.0
+	player.flashlight.light_energy = 3.6
 	await _take("32_lift_6etazh.png", Vector3(-41.6, 18.12, 2.1), Vector3(-39.44, 17.88, 3.55), true)
 	# 33. 6-й этаж: дверь квартиры ГГ с табличкой «77»
-	player.flashlight.light_energy = 3.0
+	player.flashlight.light_energy = 2.2
 	await _take("33_dver_77.png", Vector3(-37.85, 18.12, -0.45), Vector3(-38.63, 18.03, 0.99), true)
-	player.flashlight.light_energy = 7.5
+	player.flashlight.light_energy = 5.0
 	# 34. квартира № 1 (северная малая, 2-комн. «малогабаритка» T7, 1-й этаж, подъезд 1)
 	await _take("34_kvartira_T7_malogabaritka.png", Vector3(-34.5, 1.62, -5.55), Vector3(-34.5, 1.00, -8.9), false)
 	# 35. квартира № 2 (южная большая 3-комн. T4, 1-й этаж, подъезд 1 — под квартирой ГГ)
@@ -2454,14 +2479,14 @@ func _run_screenshot_tour() -> void:
 	await _capture("40_menu_pauzy.png")
 	_close_pause()
 	# --- кадры района и NPC ---
-	player.flashlight.light_energy = 7.5
+	player.flashlight.light_energy = 5.0
 	# 41. улица к «Шестёрочке»: фонари, разметка, дома
 	await _take("41_ulica_k_magazinu.png", Vector3(74.0, 2.0, 17.2), Vector3(104.0, 2.6, 14.8), false)
 	# 42. автобусная остановка на южном тротуаре (бомж в капюшоне, граффити)
-	player.flashlight.light_energy = 4.0
+	player.flashlight.light_energy = 2.8
 	await _take("42_ostanovka.png", Vector3(51.8, 1.75, 41.6), Vector3(58.6, 1.0, 47.6), true)
 	# 43. алкаш Толя у гаражей
-	player.flashlight.light_energy = 5.5
+	player.flashlight.light_energy = 3.8
 	await _take("43_npc_alkash_tolya.png", Vector3(-31.2, 1.40, 15.3), Vector3(-34.2, 0.65, 18.15), true)
 	# 44. наркоман Тёмный в открытом гараже (камера правее разобранной машины)
 	await _take("44_npc_junkie_temnyy.png", Vector3(-22.55, 1.35, 15.85), Vector3(-24.55, 0.62, 19.25), true)
@@ -2476,10 +2501,10 @@ func _run_screenshot_tour() -> void:
 	# 46. подъезд № 1: синяя табличка «ПОДЪЕЗД 1» над козырьком
 	await _take("46_podezd_1_tablichka.png", Vector3(-39.2, 1.55, 15.4), Vector3(-41.94, 3.30, 10.05), false)
 	# 47. алкаш Гена у ларька «ПИВО»
-	player.flashlight.light_energy = 5.0
+	player.flashlight.light_energy = 3.6
 	await _take("47_npc_alkash_gena.png", Vector3(-17.2, 1.40, 10.2), Vector3(-19.5, 0.62, 12.35), true)
 	# 48. новый дом целиком: 5 подъездов, окна лестничных клеток над входами, трафареты грехов
-	player.flashlight.light_energy = 7.5
+	player.flashlight.light_energy = 5.0
 	await _take("48_dom_5_podezdov.png", Vector3(-10.0, 3.6, 27.2), Vector3(-12.0, 9.5, 0.0), false)
 	# 49. подъезд № 3 крупнее: табличка, козырёк, окна-вертикаль лестничной клетки
 	await _take("49_podezd_3.png", Vector3(-2.6, 1.76, 17.2), Vector3(-6.348, 4.6, 10.0), false)

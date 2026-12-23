@@ -686,7 +686,7 @@ def _poles_wires(col, M):
     hg._wire_parts(verts, faces, (8.0, py, zw), (10.5, -hg.HY - 0.14, 8.2), 0.85, r=0.022, segs=18, sides=5)
     hg._wire_parts(verts, faces, (98.0, py, zw), (SHOP_X0 + 2.2, -15.8, G + 4.42), 0.80, r=0.020, segs=16, sides=5)
     # провода от уличных фонарей: к дому (фонари двора)
-    drops = {0: (-5.2, -hg.HY - 0.14, 8.4), 1: (22.6, -hg.HY - 0.14, 8.2), 2: (-25.8, -hg.HY - 0.14, 8.3)}
+    drops = {0: (-5.2, -hg.HY - 0.14, 8.4), 1: (22.6, -hg.HY - 0.14, 8.2), 2: (-18.2, -hg.HY - 0.14, 8.3)}
     for idx, p in drops.items():
         lx, ly = hg.LAMP_POS[idx]
         hg._wire_parts(verts, faces, (lx, ly, 5.12), p, 0.82, r=0.022, segs=18, sides=5)

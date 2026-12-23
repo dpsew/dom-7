@@ -52,7 +52,7 @@ func _ready() -> void:
 	flashlight = SpotLight3D.new()
 	flashlight.position = Vector3(0.22, -0.18, 0.06)
 	flashlight.light_color = Color(1.0, 0.93, 0.80)
-	flashlight.light_energy = 7.5
+	flashlight.light_energy = 5.0
 	flashlight.light_specular = 0.6
 	flashlight.light_volumetric_fog_energy = 2.6
 	flashlight.spot_range = 26.0

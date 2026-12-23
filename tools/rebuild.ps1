@@ -18,9 +18,10 @@ Write-Host "[1/6] Textures (gen_textures.py)..."
 Write-Host "[2/6] Posters and border (gen_posters.py, gen_dota_posters.py)..."
 & $Python (Join-Path $scripts "gen_posters.py")
 & $Python (Join-Path $scripts "gen_dota_posters.py")
-Write-Host "[3/6] Notes and NPC sprites (gen_notes_klava.py, gen_npc.py)..."
+Write-Host "[3/6] Notes, NPC sprites, textures and normal maps (gen_notes_klava.py, gen_npc.py)..."
 & $Python (Join-Path $scripts "gen_notes_klava.py")
 & $Python (Join-Path $scripts "gen_npc.py")
+& $Python (Join-Path $scripts "gen_normals.py")
 Write-Host "[4/6] Audio (gen_audio.py)..."
 & $Python (Join-Path $scripts "gen_audio.py")
 Write-Host "[5/6] Blender scene build + GLB export..."

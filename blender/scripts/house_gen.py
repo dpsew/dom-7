@@ -100,7 +100,7 @@ PAINT_COLORS = {
     6: (0.74, 0.64, 0.40),
     7: (0.72, 0.63, 0.44),
 }
-# Трафареты в коридорах этажей — голос дома / Клавы, под каждого греха ГГ
+# Трафареты в коридорах этажей — голос дома, под каждого греха ГГ
 STENCILS = {
     1: "ТЫ ЛУЧШЕ ВСЕХ",            # гордыня в играх и в сети
     2: "У НИХ ВСЁ ЕСТЬ",           # зависть нормисам
@@ -148,7 +148,7 @@ ROOM_Y_S = (-IY, -CORR_Y1 - T_CORR)
 
 ROOT_NAME = "ДОМ_СТАЛИНКА"
 TEX_DIR = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "textures"))
-LAMP_POS = [(-1.0, -13.2), (26.5, -13.2), (-15.2, -13.3), (45.0, -20.0)]     # уличные фонари (x, y)
+LAMP_POS = [(-1.0, -13.2), (26.5, -13.2), (-18.4, -13.3), (45.0, -20.0)]     # уличные фонари (x, y)
 # Деревья расставлены по-живому: вдоль заборов, у домов и по краям площадки, не на проездах, парковке и у магазина
 TREE_POS = [(-44.5, -14.0), (-13.0, -13.8), (2.0, -14.0), (16.5, -14.5), (32.0, -13.6),
             (46.6, -23.5), (-44.0, -22.5), (49.8, -27.0), (88.0, -5.5), (-1.5, -17.2),
@@ -713,21 +713,22 @@ def add_facade_texts():
         word = SIN_WORDS[n]
         numeral = ROMAN[n]
         L = len(word)
-        size_word = 0.62 if L <= 4 else (0.52 if L <= 6 else (0.46 if L <= 8 else 0.42))
+        size_word = 0.48 if L <= 4 else (0.42 if L <= 6 else (0.385 if L <= 8 else 0.36))
         if n == 1:
             _text_mesh("Надпись_Э1_Слово", word, size_word, paint, col,
                        (core_cx(0), HY + 0.006, z0 + 1.45), rot_n, max_width=3.8)
             _text_mesh("Надпись_Э1_Цифра", numeral, 1.55, paint, col,
                        (core_cx(N_SEC - 1), HY + 0.006, z0 + 1.42), rot_n, max_width=2.4)
         else:
+            # этажи 2–7: трафареты под межэтажным поясом, НАД окном лестничной кабины (окно z0+0.45..2.10)
             for k in range(N_SEC):
                 cx = core_cx(k)
                 if k % 2 == 0:
                     _text_mesh("Надпись_Э%d_Слово_%d" % (n, k + 1), word, size_word, paint, col,
-                               (cx, -HY - 0.006, z0 + 1.42), rot_s, max_width=4.0)
+                               (cx, -HY - 0.006, z0 + 2.47), rot_s, max_width=4.2)
                 else:
-                    _text_mesh("Надпись_Э%d_Цифра_%d" % (n, k + 1), numeral, 1.75, paint, col,
-                               (cx, -HY - 0.006, z0 + 1.42), rot_s, max_width=2.5)
+                    _text_mesh("Надпись_Э%d_Цифра_%d" % (n, k + 1), numeral, 0.62, paint, col,
+                               (cx, -HY - 0.006, z0 + 2.47), rot_s, max_width=2.0)
     print("Надписи на фасаде готовы")
 
 
@@ -849,12 +850,12 @@ def build_floor(n):
                 glow += g
             elif state == "board":
                 boards += _board_boxes(a0, a1, zo0, zo1, sd, h)
-    # окна лестничных клеток на южном фасаде над входами (этажи 2–7)
+    # окна лестничных кабин на южном фасаде над входами (этажи 2–7; невысокие, чтобы над ними помещались трафареты)
     if n >= 2:
         for k in range(N_SEC):
             cx = core_cx(k)
             a0, a1 = cx - 0.95, cx + 0.95
-            zo0, zo1 = z0 + 0.85, z0 + 2.55
+            zo0, zo1 = z0 + 0.45, z0 + 2.10
             s_open.append((a0, a1, zo0, zo1))
             f, g, d = _window_parts(a0, a1, zo0, zo1, "S")
             frames += f
