@@ -10,7 +10,7 @@ const AUDIO_DIR := "res://assets/audio/"
 const NOTE_TEX_DIR := "res://assets/textures/notes/"
 const NPC_TEX_DIR := "res://assets/textures/"
 const SPILL_TEX := "res://assets/textures/door_spill.png"
-const SAVE_PATH := "user://dom7_save.json"
+var SAVE_PATH := "user://dom7_room77_autotest.json" if "--autotest" in OS.get_cmdline_user_args() else "user://dom7_save.json"
 const SETTINGS_PATH := "user://dom7_settings.json"
 # Старт игры: комната ГГ (кв. 77, 6-й этаж, подъезд 1) — за компьютером, взгляд на мониторы
 const START_EYE := Vector3(-29.964, 18.15, 7.32)
@@ -19,13 +19,14 @@ const INTRO_TIME := 8.0
 # 5 подъездов: кабины лестниц (CORES), лифт в восточной стене каждой кабины (дверь смотрит на запад, в кабину)
 const N_CORES := 5
 const CORE_X0S := [-44.49, -26.694, -8.898, 8.898, 26.694]
-const LIFT_WALLS := [-39.39, -21.594, -3.798, 13.998, 31.794]
 const WING_X0S := [-39.01, -21.214, -3.418, 14.378, 32.174]
 const WING_X1S := [-27.074, -9.278, 8.518, 26.314, 44.49]
 const ENTR_XS := [-41.94, -24.144, -6.348, 11.448, 29.244]
-const LIFT_ZC := 3.65
+const LIFT_WALLS := ENTR_XS
+const LIFT_ZC := -4.72
+
 const LIFT_FLOOR_H := 3.3
-const LIFT_DOOR_W := 0.63
+const LIFT_DOOR_W := 0.49
 const LIFT_DOOR_H := 2.12
 const LIFT_NOTE_BASE := 9      # первая записка «ЛИФТ РАБОТАЕТ» в NOTES_DATA (9..13 — по одной на подъезд)
 
@@ -244,6 +245,9 @@ var _lift_traveling := false
 var apt_doors: Array = []      # 126 створок входных дверей квартир на петлях
 
 
+var entry_set
+var old_house := "--old-house" in OS.get_cmdline_user_args() or "--baseline" in OS.get_cmdline_user_args()
+
 func _ready() -> void:
 	var args := OS.get_cmdline_user_args()
 	_build_world()
@@ -256,7 +260,42 @@ func _ready() -> void:
 	_build_fixtures()
 	_apply_hd_ui()
 	_load_settings()
-	if "--screenshot" in args:
+	if not "--baseline" in args:
+		var room := preload("res://scripts/room77.gd").new()
+		add_child(room)
+		room.build(self)
+	if not old_house:
+		entry_set = preload("res://scripts/house_finish.gd").new()
+		add_child(entry_set)
+		entry_set.build(self)
+	var district := preload("res://scripts/district.gd").new()
+	add_child(district)
+	district.build(self)
+	if "--core-shots" in args:
+		_auto = true
+		_core_shots()
+	elif "--check-stairs" in args:
+		_auto = true
+		_check_stairs()
+	elif "--check-shafts" in args:
+		_auto = true
+		_check_shafts()
+	elif "--district" in args:
+		_auto = true
+		_district_views()
+	elif "--inspect77" in args:
+		_auto = true
+		_inspect77()
+	elif "--house-walk" in args:
+		_auto = true
+		_house_walk()
+	elif "--house-pictures" in args:
+		_auto = true
+		_house_pictures()
+	elif "--room77-test" in args:
+		_auto = true
+		_room77_test()
+	elif "--screenshot" in args:
 		_auto = true
 		_run_screenshot_tour()
 	elif "--autotest" in args:
@@ -285,12 +324,21 @@ func _build_world() -> void:
 	var packed: PackedScene = load(GLB_PATH)
 	houses = packed.instantiate()
 	add_child(houses)
+	# A corrupt bundle crosses ceilings and walls. Omit it before collision baking.
+	for cable in houses.find_children("Э7_Кабели_потолок","MeshInstance3D",true,false):
+		if cable.mesh.get_aabb().size.y > 3.3:
+			cable.free()
+	preload("res://scripts/stair_core.gd").prepare(houses)
+	_align_room77()
 	_tune_materials()
 	var n_meshes := 0
 	var n_skip := 0
 	for node in houses.find_children("*", "MeshInstance3D", true, false):
 		var mi := node as MeshInstance3D
 		if mi.mesh == null:
+			continue
+		if not old_house and mi.name in ["Э1_Двери_подъездов","Э1_Филенки_дверей_подъездов"]:
+			mi.hide()
 			continue
 		if "Лестница" in mi.name:
 			# видимые лестницы не даём в тримеш-коллизию: ходим по невидимым пандусам и площадкам
@@ -310,7 +358,6 @@ func _build_world() -> void:
 		n_meshes += 1
 	print("collision meshes: ", n_meshes, " (stair meshes skipped: ", n_skip, ")")
 	_add_stair_ramps()
-	_add_mid_landings()
 	_setup_environment()
 	_setup_lights()
 
@@ -404,30 +451,11 @@ func _add_ramp(p_low: Vector3, p_high: Vector3, width: float, thick: float) -> v
 
 
 func _add_stair_ramps() -> void:
-	# Пандусы над ступенями всех 5 лестничных кабин (этажи 1..6), приподняты на 4,5 см над носами ступеней.
-	# Все кабины «западного» типа: x = CORE_X0S[k] + u (u растёт вправо). Марш A: z=+0.715, марш B: z=-0.715.
-	for f in range(6):
-		var yb := float(f) * 3.3
-		for k in range(N_CORES):
-			var bx: float = float(CORE_X0S[k])
-			_add_ramp(Vector3(bx + 4.0736, yb, 0.715), Vector3(bx + 1.30, yb + 1.695, 0.715), 1.30, 0.12)
-			_add_ramp(Vector3(bx + 0.9564, yb + 1.65, -0.715), Vector3(bx + 3.73, yb + 3.345, -0.715), 1.30, 0.12)
-
-
-func _add_mid_landings() -> void:
-	# Невидимые коллизии промежуточных площадок (верх на yb+1.65) в каждой из 5 кабин.
-	for f in range(6):
-		var yb := float(f) * 3.3
-		for k in range(N_CORES):
-			var cx: float = float(CORE_X0S[k]) + 0.65
-			var body := StaticBody3D.new()
-			var cs := CollisionShape3D.new()
-			var box := BoxShape3D.new()
-			box.size = Vector3(1.30, 0.20, 3.0)
-			cs.shape = box
-			body.add_child(cs)
-			body.position = Vector3(cx, yb + 1.55, 0.0)
-			add_child(body)
+	for f in 6:
+		var y := 3.3*f
+		for cx in ENTR_XS:
+			_add_ramp(Vector3(cx-1.68,y,-4.3764),Vector3(cx-1.68,y+1.695,-7.15),1.52,.12)
+			_add_ramp(Vector3(cx+1.68,y+1.65,-7.4936),Vector3(cx+1.68,y+3.345,-4.72),1.52,.12)
 
 
 func _setup_environment() -> void:
@@ -437,16 +465,16 @@ func _setup_environment() -> void:
 	env.background_color = Color(0.022, 0.034, 0.075)
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.ambient_light_color = Color(0.27, 0.33, 0.52)
-	env.ambient_light_energy = 0.58
+	env.ambient_light_energy = 0.41
 	# кинематографичный тонемаппинг (ACES) + мягкий bloom + SSAO + лёгкий туман — «сочная» картинка в духе MiSide
 	env.tonemap_mode = Environment.TONE_MAPPER_ACES
-	env.tonemap_exposure = 1.12
+	env.tonemap_exposure = 1.06
 	env.tonemap_white = 6.0
 	env.glow_enabled = true
-	env.glow_intensity = 0.85
-	env.glow_strength = 1.05
-	env.glow_bloom = 0.22
-	env.glow_hdr_threshold = 0.88
+	env.glow_intensity = 0.60
+	env.glow_strength = 0.95
+	env.glow_bloom = 0.12
+	env.glow_hdr_threshold = 1.02
 	env.glow_blend_mode = Environment.GLOW_BLEND_MODE_SCREEN
 	env.ssao_enabled = true
 	env.ssao_radius = 1.4
@@ -455,7 +483,7 @@ func _setup_environment() -> void:
 	env.ssao_light_affect = 0.18
 	env.fog_enabled = true
 	env.fog_light_color = Color(0.06, 0.092, 0.16)
-	env.fog_density = 0.005
+	env.fog_density = 0.008
 	env.fog_sky_affect = 0.0
 	# объёмный туман: лучи фонарика/фонарей «в воздухе» (эффект кинематографичной ночи)
 	env.volumetric_fog_enabled = true
@@ -493,7 +521,7 @@ func _setup_lights() -> void:
 	# Луна/сумерки: холодный свет с юго-востока (светит на южный и восточный фасады)
 	var moon := DirectionalLight3D.new()
 	moon.light_color = Color(0.62, 0.72, 1.0)
-	moon.light_energy = 0.82
+	moon.light_energy = 0.61
 	moon.shadow_enabled = true
 	moon.directional_shadow_max_distance = 90.0
 	moon.light_specular = 0.25
@@ -538,21 +566,21 @@ func _setup_lights() -> void:
 
 	# Тусклый красный отсвет кабин лифтов 7-го этажа (точка прибытия) — во всех 5 подъездах
 	for wx in LIFT_WALLS:
-		_add_omni(Vector3(float(wx) + 0.45, 21.05, 3.50), Color(1.0, 0.16, 0.10), 1.35, 6.5, false, 1.4)
+		_add_omni(Vector3(float(wx), 21.05, LIFT_ZC-.75), Color(1.0, 0.16, 0.10), 1.35, 6.5, false, 1.4)
 
 	# Лампы в коридорах крыльев и лестничных кабинах всех этажей (цвет с примесью греха этажа), с мерцанием
 	for f in range(7):
 		var ybase := float(f) * 3.3 + 2.74
-		var col: Color = Color(1.0, 0.78, 0.52).lerp(SIN_COLORS[f], 0.62)
+		var col: Color = Color(1.0, 0.84, 0.68).lerp(SIN_COLORS[f], 0.56)
 		for k in range(N_CORES):
 			var wx_c: float = (float(WING_X0S[k]) + float(WING_X1S[k])) * 0.5
-			var l := _add_omni(Vector3(wx_c, ybase, 0.0), col, 1.55, 9.2, false, 1.45)
-			l.set_meta("base_energy", 1.55)
+			var l := _add_omni(Vector3(wx_c, ybase, 0.0), col, 1.18, 9.2, false, 1.45)
+			l.set_meta("base_energy", 1.18)
 			l.set_meta("phase", float(f) * 1.7 + float(k) * 0.9)
 			corridor_lights.append(l)
 			var cx_c: float = float(CORE_X0S[k]) + 2.0
-			var l2 := _add_omni(Vector3(cx_c, ybase, 0.0), col, 1.35, 7.8, false, 1.55)
-			l2.set_meta("base_energy", 1.35)
+			var l2 := _add_omni(Vector3(cx_c, ybase, 0.0), col, 1.02, 7.8, false, 1.55)
+			l2.set_meta("base_energy", 1.02)
 			l2.set_meta("phase", float(f) * 1.1 + float(k) * 1.3 + 0.5)
 			corridor_lights.append(l2)
 
@@ -565,7 +593,6 @@ func _build_player() -> void:
 	add_child(player)
 	player.game = self
 	player.stepped.connect(_on_step)
-	# старт — в комнате ГГ за компьютером (фонарик выключен)
 	player.place_eye(START_EYE, START_TARGET)
 	player.flashlight.visible = false
 
@@ -595,9 +622,13 @@ func _build_notes() -> void:
 		mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 		mi.material_override = mat
 		mi.position = nd["pos"]
-		mi.rotation_degrees = nd["rot"]
+		if str(nd["tex"]) == "note_10_lift.png":
+			mi.position = Vector3(ENTR_XS[i-LIFT_NOTE_BASE]-.245,1.53,LIFT_ZC-.025)
+			mi.rotation_degrees = Vector3.ZERO
+		else:
+			mi.rotation_degrees = nd["rot"]
 		add_child(mi)
-		notes.append({"node": mi, "name": nd["name"], "pos": nd["pos"], "read": false})
+		notes.append({"node": mi, "name": nd["name"], "pos": mi.position, "read": false})
 
 
 # ============================================================================ NPC РАЙОНА
@@ -840,7 +871,7 @@ func _on_step(run: bool) -> void:
 
 func _is_indoor() -> bool:
 	var gp: Vector3 = player.global_position
-	return abs(gp.x) < 30.0 and abs(gp.z) < 6.3 and gp.y > -0.5
+	return abs(gp.x) < 44.7 and abs(gp.z) < 9.8 and gp.y > -0.5 and gp.y < 23.1
 
 
 # ============================================================================ ВЗАИМОДЕЙСТВИЕ / UI-ЛОГИКА
@@ -1042,6 +1073,8 @@ func _prompt_for(t: Dictionary) -> String:
 			if str(it["tex"]) != "":
 				return "[ E ]   Открыть: Почтовый ящик № %d" % int(it["num"])
 			return "[ E ]   Проверить: Почтовый ящик № %d" % int(it["num"])
+		"entry":
+			return "[ E ]   " + ("Закрыть дверь подъезда" if entry_set.doors[sub].open else "Открыть дверь подъезда")
 		"door":
 			return "[ E ]   " + ("Закрыть дверь" if bool(apt_doors[sub]["open"]) else "Открыть дверь")
 		"lift_call":
@@ -1089,6 +1122,8 @@ func _try_interact() -> void:
 		_toggle_radio(sub)
 	elif kind == "mailbox":
 		_open_mailbox(it)
+	elif kind == "entry":
+		entry_set.toggle(sub)
 	elif kind == "door":
 		_toggle_door(sub)
 	elif kind == "lift_call":
@@ -1147,7 +1182,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		elif _ui_mode == "pause":
 			pass
 		else:
-			if key == KEY_V:
+			if key == KEY_F3 and not ui_open:
+				player.toggle_flight()
+			elif key == KEY_V:
 				post_rect.visible = not post_rect.visible
 				_save_settings()
 			elif key == KEY_E:
@@ -1328,17 +1365,20 @@ func _build_fixtures() -> void:
 	# --- свет прихожих/коридорчиков и жилых комнат ---
 	for lp in jd.get("lights", []):
 		var lon: bool = int(lp[3]) == 1
-		var l := _add_omni(Vector3(float(lp[0]), float(lp[1]), float(lp[2])), Color(1.0, 0.76, 0.50), 2.15 if lon else 0.0, 10.0, false, 1.15)
+		var l := _add_omni(Vector3(float(lp[0]), float(lp[1]), float(lp[2])), Color(1.0, 0.84, 0.66), 1.55 if lon else 0.0, 10.0, false, 1.15)
 		_hall_lights.append(l)
 	for rl in jd.get("room_lights", []):
 		var cold: bool = int(rl[3]) == 1
 		var ron: bool = int(rl[4]) == 1
-		var rc := Color(0.72, 0.82, 1.0) if cold else Color(1.0, 0.78, 0.52)
-		var re: float = (1.55 if cold else 1.8) if ron else 0.0
+		var rc := Color(0.76, 0.86, 1.0) if cold else Color(1.0, 0.84, 0.64)
+		var re: float = (1.30 if cold else 1.45) if ron else 0.0
 		_room_lights.append(_add_omni(Vector3(float(rl[0]), float(rl[1]), float(rl[2])), rc, re, 7.6, false, 1.45))
 	# --- плафоны жилых комнат и прихожих + настенные выключатели ---
-	var bulb_mesh := BoxMesh.new()
-	bulb_mesh.size = Vector3(0.40, 0.14, 0.40)
+	var bulb_mesh := SphereMesh.new()
+	bulb_mesh.radius = 0.5
+	bulb_mesh.height = 1.0
+	bulb_mesh.radial_segments = 16
+	bulb_mesh.rings = 8
 	var sw_mesh := BoxMesh.new()
 	sw_mesh.size = Vector3(0.086, 0.12, 0.026)
 	var sw_mat := StandardMaterial3D.new()
@@ -1353,14 +1393,15 @@ func _build_fixtures() -> void:
 		var bmat := StandardMaterial3D.new()
 		bmat.roughness = 0.5
 		bmat.emission_enabled = true
-		bmat.emission = Color(0.72, 0.84, 1.0) if lcold else Color(1.0, 0.80, 0.48)
-		var e_on: float = 2.3 if lcold else 2.8
+		bmat.emission = Color(0.76, 0.86, 1.0) if lcold else Color(1.0, 0.84, 0.60)
+		var e_on: float = 1.8 if lcold else 2.1
 		bmat.emission_energy_multiplier = e_on if lon2 else 0.0
 		bmat.albedo_color = (Color(0.35, 0.38, 0.45) if lcold else Color(0.42, 0.36, 0.25)) if lon2 else Color(0.14, 0.13, 0.12)
 		var bm := MeshInstance3D.new()
 		bm.mesh = bulb_mesh
 		bm.material_override = bmat
 		bm.position = Vector3(float(lf[0]), float(lf[1]), float(lf[2]))
+		bm.scale = Vector3(0.44, 0.15, 0.44)
 		bm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(bm)
 		var lnode: OmniLight3D = null
@@ -1370,7 +1411,7 @@ func _build_fixtures() -> void:
 		else:
 			if lidx >= 0 and lidx < _room_lights.size():
 				lnode = _room_lights[lidx]
-		var e_light: float = 2.15 if grp == 0 else (1.55 if lcold else 1.8)
+		var e_light: float = 1.55 if grp == 0 else (1.30 if lcold else 1.45)
 		var bi := fx_bulbs.size()
 		fx_bulbs.append({"mat": bmat, "on": lon2, "init": lon2, "cold": lcold, "e_on": e_on, "e_light": e_light,
 			"light": lnode, "grp": grp, "apt": apt})
@@ -1879,7 +1920,7 @@ func _load_settings() -> void:
 func _save_game() -> bool:
 	var st := {
 		"v": 1,
-		"pos": [player.global_position.x, player.global_position.y, player.global_position.z],
+		"pos": player.save_position(),
 		"yaw": player.yaw,
 		"pitch": player.pitch,
 		"flash": player.flashlight.visible,
@@ -1888,6 +1929,7 @@ func _save_game() -> bool:
 		"tvs": [],
 		"radios": [],
 		"apt_doors": [],
+		"entrances": entry_set.snapshot() if entry_set else [],
 	}
 	for nt in notes:
 		st["notes"].append(bool(nt["read"]))
@@ -1917,6 +1959,7 @@ func _load_game() -> bool:
 	f.close()
 	if typeof(st) != TYPE_DICTIONARY:
 		return false
+	player.noclip = false
 	var pos = st.get("pos", null)
 	if typeof(pos) == TYPE_ARRAY and pos.size() == 3:
 		player.global_position = Vector3(float(pos[0]), float(pos[1]), float(pos[2]))
@@ -1943,6 +1986,8 @@ func _load_game() -> bool:
 	if typeof(ra) == TYPE_ARRAY:
 		for i in range(min(fx_radios.size(), ra.size())):
 			_set_radio(i, bool(ra[i]), false)
+	if entry_set:
+		entry_set.restore(st.get("entrances", []))
 	var da = st.get("apt_doors", [])
 	if typeof(da) == TYPE_ARRAY:
 		for i in range(min(apt_doors.size(), da.size())):
@@ -1958,7 +2003,7 @@ func _load_game() -> bool:
 		L["event"] = ""
 	var ppos: Vector3 = player.global_position
 	for k in range(lifts.size()):
-		if absf(ppos.x - float(LIFT_WALLS[k])) < 0.95 and absf(ppos.z - LIFT_ZC) < 0.95:
+		if absf(ppos.x - float(LIFT_WALLS[k])) < .89 and absf(ppos.z - LIFT_ZC+.5) < 1.28:
 			lifts[k]["floor"] = clampi(int(round((ppos.y - 0.9) / 3.3)) + 1, 1, 7)
 			lifts[k]["door_target"] = 1.0
 	_apply_lift_doors(true)
@@ -1969,6 +2014,7 @@ func _load_game() -> bool:
 
 
 func _new_game() -> void:
+	player.noclip = false
 	for i in range(fx_bulbs.size()):
 		_set_lamp(i, bool(fx_bulbs[i]["init"]), false)
 	for i in range(fx_tvs.size()):
@@ -1993,6 +2039,8 @@ func _new_game() -> void:
 	if lift_ui != null:
 		lift_ui.visible = false
 	player.place_eye(START_EYE, START_TARGET)
+	if entry_set:
+		entry_set.restore([])
 	player.flashlight.visible = false
 	_intro_t = 0.0
 	if FileAccess.file_exists(SAVE_PATH):
@@ -2011,7 +2059,7 @@ func _start_intro() -> void:
 
 # ============================================================================ ЛИФТЫ (5 подъездов, кнопки 1–7)
 func _lift_front_eye(k: int, floor: int) -> Vector3:
-	return Vector3(float(LIFT_WALLS[k]) - 0.85, float(floor - 1) * LIFT_FLOOR_H + 1.62, LIFT_ZC)
+	return Vector3(float(LIFT_WALLS[k]), float(floor - 1) * LIFT_FLOOR_H + 1.62, LIFT_ZC+1.10)
 
 
 func _lift_look_target(k: int, floor: int) -> Vector3:
@@ -2027,28 +2075,32 @@ func _lift_doors_cur(k: int, floor: int) -> float:
 
 func _build_lifts() -> void:
 	var dm := StandardMaterial3D.new()
-	dm.albedo_color = Color(0.30, 0.31, 0.33)
+	dm.albedo_color = Color("787c70")
+	dm.normal_enabled = true
+	dm.normal_texture = preload("res://assets/finish/paint_normal.png")
+	dm.normal_scale = .37
 	dm.metallic = 0.38
 	dm.roughness = 0.5
 	var leaf_mesh := BoxMesh.new()
-	leaf_mesh.size = Vector3(0.05, LIFT_DOOR_H, LIFT_DOOR_W)
+	leaf_mesh.size = Vector3(LIFT_DOOR_W, LIFT_DOOR_H, .05)
 	var blk_shape := BoxShape3D.new()
-	blk_shape.size = Vector3(0.14, 2.16, LIFT_DOOR_W * 2.0)
+	blk_shape.size = Vector3(LIFT_DOOR_W * 2.0, 2.16, .14)
 	for k in range(N_CORES):
 		var wx: float = float(LIFT_WALLS[k])
 		lifts.append({"idx": k, "floor": 1, "door_target": 0.0, "timer": 0.0, "event": ""})
-		var xd: float = wx + 0.07          # створки утоплены в проёме стены кабины (лицом на запад)
+		var xd := LIFT_ZC-.07
+
 		for fl in range(1, 8):
 			var fy: float = float(fl - 1) * LIFT_FLOOR_H
 			var lleaf := MeshInstance3D.new()
 			lleaf.mesh = leaf_mesh
 			lleaf.material_override = dm
-			lleaf.position = Vector3(xd, fy + 1.06, LIFT_ZC - LIFT_DOOR_W * 0.5)
+			lleaf.position = Vector3(wx - LIFT_DOOR_W * 0.5, fy + 1.06, xd)
 			add_child(lleaf)
 			var rleaf := MeshInstance3D.new()
 			rleaf.mesh = leaf_mesh
 			rleaf.material_override = dm
-			rleaf.position = Vector3(xd, fy + 1.06, LIFT_ZC + LIFT_DOOR_W * 0.5)
+			rleaf.position = Vector3(wx + LIFT_DOOR_W * 0.5, fy + 1.06, xd)
 			add_child(rleaf)
 			var body := StaticBody3D.new()
 			var cs := CollisionShape3D.new()
@@ -2058,11 +2110,11 @@ func _build_lifts() -> void:
 			add_child(body)
 			lift_doorways.append({"idx": k, "floor": fl, "l": lleaf, "r": rleaf, "cs": cs, "cur": 0.0})
 			# кнопка вызова снаружи (на стене кабины справа от портала)
-			interactives.append({"kind": "lift_call", "pos": Vector3(wx - 0.05, fy + 1.42, 2.21),
+			interactives.append({"kind": "lift_call", "pos": Vector3(wx+.683, fy+1.34, LIFT_ZC+.067),
 				"r": 0.13, "maxd": 2.3, "idx": lift_targets.size(), "name": "Кнопка вызова лифта"})
 			lift_targets.append({"kind": "lift_call", "idx": k, "floor": fl})
 			# пульт с кнопками этажей внутри ниши кабины
-			interactives.append({"kind": "lift_panel", "pos": Vector3(wx + 0.28, fy + 1.30, 3.26),
+			interactives.append({"kind": "lift_panel", "pos": Vector3(wx+.48,fy+1.30,LIFT_ZC-1.48),
 				"r": 0.24, "maxd": 1.8, "idx": lift_targets.size(), "name": "Кнопки лифта"})
 			lift_targets.append({"kind": "lift_panel", "idx": k, "floor": fl})
 	_apply_lift_doors(true)
@@ -2076,9 +2128,10 @@ func _apply_lift_doors(snap := false) -> void:
 			dw["cur"] = 1.0 if open else 0.0
 		var c: float = float(dw["cur"])
 		var e := c * c * (3.0 - 2.0 * c)
-		var off: float = e * 0.58
-		dw["l"].position.z = LIFT_ZC - LIFT_DOOR_W * 0.5 - off
-		dw["r"].position.z = LIFT_ZC + LIFT_DOOR_W * 0.5 + off
+		var off: float = e * .45
+		var cx := float(ENTR_XS[dw["idx"]])
+		dw["l"].position.x = cx - LIFT_DOOR_W * 0.5 - off
+		dw["r"].position.x = cx + LIFT_DOOR_W * 0.5 + off
 		dw["cs"].disabled = c > 0.35
 	# бумажки «ЛИФТ РАБОТАЕТ» на створках 1-го этажа видны, только пока двери закрыты
 	for k in range(N_CORES):
@@ -2099,7 +2152,7 @@ func _lift_force(k: int, floor: int, open: bool) -> void:
 func _player_in_lift_doorway(k: int, floor: int) -> bool:
 	var fy: float = float(floor - 1) * LIFT_FLOOR_H
 	var pp: Vector3 = player.global_position
-	return absf((pp.y - 0.9) - fy) < 1.6 and absf(pp.z - LIFT_ZC) < 0.85 and absf(pp.x - (float(LIFT_WALLS[k]) - 0.12)) < 0.95
+	return absf((pp.y - 0.9) - fy) < 1.6 and absf(pp.z-LIFT_ZC) < .54 and absf(pp.x-float(ENTR_XS[k])) < .8
 
 
 func _on_lift_call(k: int, floor: int) -> void:
@@ -2244,7 +2297,7 @@ func _lift_travel(k: int, target: int) -> void:
 	_play_sfx("lift_move", -6.0, 1.0)
 	await _wait_secs(1.45)
 	L["floor"] = target
-	player.place_eye(_lift_front_eye(k, target), _lift_look_target(k, target))
+	player.place_eye(_lift_look_target(k,target)+Vector3(0,.20,-.77),_lift_front_eye(k,target))
 	player.velocity = Vector3.ZERO
 	await _wait_secs(0.12)
 	_play_sfx("lift_ding", -8.0, 1.0)
@@ -2263,18 +2316,27 @@ func _build_apt_doors(jd: Dictionary) -> void:
 	if ResourceLoader.exists("res://assets/house/dom_stalinka_tex_wood_dark.png"):
 		tex = load("res://assets/house/dom_stalinka_tex_wood_dark.png")
 	var dmat := StandardMaterial3D.new()
-	dmat.albedo_color = Color(0.50, 0.36, 0.25)
+	dmat.albedo_color = Color(0.88, 0.83, 0.74)      # светлые «MiSide»-двери с филёнками
 	if tex != null:
 		dmat.albedo_texture = tex
 		dmat.uv1_triplanar = true
 		dmat.uv1_scale = Vector3(1.2, 1.2, 1.2)
-	dmat.roughness = 0.62
+	dmat.roughness = 0.45
+	var pmat := StandardMaterial3D.new()
+	pmat.albedo_color = Color(0.95, 0.91, 0.83)
+	if tex != null:
+		pmat.albedo_texture = tex
+		pmat.uv1_triplanar = true
+		pmat.uv1_scale = Vector3(1.2, 1.2, 1.2)
+	pmat.roughness = 0.4
 	var hmat := StandardMaterial3D.new()
-	hmat.albedo_color = Color(0.62, 0.58, 0.46)
-	hmat.metallic = 0.5
-	hmat.roughness = 0.35
+	hmat.albedo_color = Color(0.82, 0.64, 0.30)      # латунные ручки
+	hmat.metallic = 0.75
+	hmat.roughness = 0.3
 	var leaf_mesh := BoxMesh.new()
 	leaf_mesh.size = Vector3(0.90, 2.0, 0.045)
+	var panel_mesh := BoxMesh.new()
+	panel_mesh.size = Vector3(0.60, 0.68, 0.018)
 	var handle_mesh := BoxMesh.new()
 	handle_mesh.size = Vector3(0.10, 0.035, 0.075)
 	var shape := BoxShape3D.new()
@@ -2296,6 +2358,15 @@ func _build_apt_doors(jd: Dictionary) -> void:
 		leaf.material_override = dmat
 		leaf.position = Vector3(0.45, 1.02, 0.0)
 		pivot.add_child(leaf)
+		# филёнки (объёмные панели) с обеих сторон полотна
+		for pan_y in [1.47, 0.55]:
+			for pan_z in [0.030, -0.030]:
+				var pan := MeshInstance3D.new()
+				pan.mesh = panel_mesh
+				pan.material_override = pmat
+				pan.position = Vector3(0.45, pan_y, pan_z)
+				pan.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+				pivot.add_child(pan)
 		for zoff in [0.058, -0.058]:
 			var hnd := MeshInstance3D.new()
 			hnd.mesh = handle_mesh
@@ -2577,24 +2648,8 @@ func _run_autotest() -> void:
 	player.fake_move = Vector2.ZERO
 	var p2: Vector3 = player.global_position
 	print("TEST corridor end=", p2, " feet_y=", snappedf(p2.y - 0.9, 0.01), " dx=", snappedf(p2.x + 38.5, 0.01))
-	# T3: лестница подъезда 1, марш A вверх до промежуточной площадки
-	player.place_eye(Vector3(-39.9, 1.62, 0.7), Vector3(-44.0, 1.62, 0.7))
-	await _wait_secs(0.3)
-	player.fake_move = Vector2(0, -1)
-	await _wait_secs(3.0)
-	player.fake_move = Vector2.ZERO
-	var p3: Vector3 = player.global_position
-	print("TEST stairsA_west end=", p3, " feet_y=", snappedf(p3.y - 0.9, 0.01))
-	# T4: разворот, сместиться в полосу марша B и подняться на 2-й этаж
-	player.yaw = -PI * 0.5
-	player.rotation.y = player.yaw
-	player.fake_move = Vector2(-1, 0)
-	await _wait_secs(0.45)
-	player.fake_move = Vector2(0, -1)
-	await _wait_secs(4.0)
-	player.fake_move = Vector2.ZERO
-	var p4: Vector3 = player.global_position
-	print("TEST stairsB_west_floor2 end=", p4, " feet_y=", snappedf(p4.y - 0.9, 0.01), " floor=", player.is_on_floor())
+	await _core_ascent(0)
+
 	# T5: с коридора 6-го этажа в прихожую квартиры ГГ (77) через открытую дверь
 	player.place_eye(Vector3(-37.985, 18.12, 0.2), Vector3(-37.985, 17.95, 3.0))
 	await _wait_secs(0.3)
@@ -2603,24 +2658,8 @@ func _run_autotest() -> void:
 	player.fake_move = Vector2.ZERO
 	var p5: Vector3 = player.global_position
 	print("TEST gg_apartment end=", p5, " feet_y=", snappedf(p5.y - 0.9, 0.01), " z=", snappedf(p5.z, 0.01))
-	# T6: лестница подъезда 3 (центральная кабина): марш A -> площадка -> марш B -> коридор 2-го этажа
-	var b2: float = -8.898 + 44.49        # сдвиг координат относительно кабины подъезда 1
-	player.place_eye(Vector3(-39.9 + b2, 1.62, 0.7), Vector3(-44.0 + b2, 1.62, 0.7))
-	await _wait_secs(0.3)
-	player.fake_move = Vector2(0, -1)
-	await _wait_secs(3.0)
-	player.fake_move = Vector2.ZERO
-	var p6a: Vector3 = player.global_position
-	print("TEST stairsA_center end=", p6a, " feet_y=", snappedf(p6a.y - 0.9, 0.01))
-	player.yaw = -PI * 0.5
-	player.rotation.y = player.yaw
-	player.fake_move = Vector2(-1, 0)
-	await _wait_secs(0.45)
-	player.fake_move = Vector2(0, -1)
-	await _wait_secs(4.0)
-	player.fake_move = Vector2.ZERO
-	var p6b: Vector3 = player.global_position
-	print("TEST stairsB_center_floor2 end=", p6b, " feet_y=", snappedf(p6b.y - 0.9, 0.01), " floor=", player.is_on_floor())
+	await _core_ascent(2)
+
 	# T7: атмосфера/интерактив: выключатель плафона, телевизор, счётчики фикстур
 	if fx_bulbs.size() > 0:
 		var lb: Dictionary = fx_bulbs[0]
@@ -2660,18 +2699,24 @@ func _run_autotest() -> void:
 		player.global_position = test_pos
 		player.yaw = 0.5
 		player.pitch = -0.1
+		if entry_set:
+			entry_set.restore([1,0,-1,0,1])
 		var ok_save: bool = _save_game()
+		if entry_set:
+			entry_set.restore([])
 		_set_lamp(bi2, saved_on, false)
 		player.global_position = Vector3(0.0, 0.9, 0.0)
 		var ok_load: bool = _load_game()
 		var restored: bool = ok_load and (bool(fx_bulbs[bi2]["on"]) == (not saved_on)) and player.global_position.distance_to(test_pos) < 0.01
+		if entry_set:
+			print("TEST saved_entries ",entry_set.snapshot())
 		print("TEST save_load saved=", ok_save, " loaded=", ok_load, " restored=", restored)
 		_set_lamp(bi2, saved_on, false)
 		if FileAccess.file_exists(SAVE_PATH):
 			DirAccess.remove_absolute(ProjectSettings.globalize_path(SAVE_PATH))
 	# T9: лифт подъезда 1: дверь закрыта/открыта, поездка 1 -> 3 этаж
 	_lift_force(0, 1, true)
-	player.place_eye(Vector3(-40.24, 1.62, 3.65), Vector3(-39.39, 1.45, 3.65))
+	player.place_eye(_lift_front_eye(0,1), _lift_look_target(0,1))
 	await _wait_secs(0.15)
 	await _lift_travel(0, 3)
 	var pl: Vector3 = player.global_position
@@ -2711,3 +2756,273 @@ func _mailboxes_count() -> int:
 		if str(it["kind"]) == "mailbox":
 			c += 1
 	return c
+
+func _room77_test() -> void:
+	player.set_physics_process(false)
+	await _wait_frames(70)
+	var start := Time.get_ticks_msec()
+	await _wait_frames(120)
+	print("FPS77 ",120000.0/(Time.get_ticks_msec()-start))
+	var prefix := "../room77/" + ("before" if "--baseline" in OS.get_cmdline_user_args() else "after")
+	await _capture(prefix+"-desk.png")
+	await _take(prefix+"-room.png",Vector3(-28.021,18.12,5.42),Vector3(-30.221,17.54,8.00),false)
+	await _take(prefix+"-bed.png",Vector3(-30.5,18.12,6.65),Vector3(-27.6,17.0,8.4),false)
+	get_tree().quit()
+
+
+func _house_walk() -> void:
+	await _wait_secs(.4)
+	for k in ENTR_XS.size():
+		var x: float = ENTR_XS[k]
+		for inward in [true,false]:
+			var start_z := 11.98 if inward else 7.94
+			player.place_eye(Vector3(x,1.32 if inward else 1.62,start_z),Vector3(x,1.3,9.81))
+			await _wait_secs(.34)
+			player.fake_move = Vector2(0,-1)
+			await _wait_secs(.92)
+			player.fake_move = Vector2.ZERO
+			await _wait_secs(.18)
+			var blocked: bool = player.global_position.z > 10.09 if inward else player.global_position.z < 9.56
+			print("CLOSED ",k+1," in=",inward," blocked=",blocked)
+			player.place_eye(Vector3(x,1.32 if inward else 1.62,start_z),Vector3(x,1.3,9.81))
+			await _wait_secs(.34)
+			_prompt_target = _find_target()
+			var kind := str(_prompt_target.get("kind","none"))
+			if kind == "entry":
+				_try_interact()
+			await _wait_secs(.72)
+			player.fake_move = Vector2(0,-1)
+			await _wait_secs(1.52)
+			player.fake_move = Vector2.ZERO
+			await _wait_secs(.28)
+			var z: float = player.global_position.z
+			var ok := (z<9.0 if inward else z>11.4) and player.is_on_floor()
+			print("PASSAGE ",k+1," in=",inward," target=",kind," z=",z," ok=",ok)
+			if entry_set.doors[k].open:
+				entry_set.toggle(k)
+			await _wait_secs(.7)
+	# Flush pending audio playback on accelerated headless runs.
+	for node in find_children("*", "", true, false):
+		if node is AudioStreamPlayer or node is AudioStreamPlayer3D:
+			node.stop()
+	var deadline := Time.get_ticks_msec()+250
+	while Time.get_ticks_msec()<deadline:
+		await get_tree().process_frame
+	get_tree().quit()
+
+func _house_pictures() -> void:
+	player.set_physics_process(false)
+	DirAccess.make_dir_recursive_absolute(SHOT_DIR+"/../house")
+	var prefix := "../house/"+("before" if "--old-house" in OS.get_cmdline_user_args() else "after")
+	await _wait_frames(40)
+	await _take(prefix+"-front.png",Vector3(-40.57,1.36,15.45),Vector3(-41.94,1.64,10),false)
+	var begin := Time.get_ticks_msec()
+	await _wait_frames(180)
+	print("FRONT FPS ",180000.0/(Time.get_ticks_msec()-begin))
+	await _take(prefix+"-exit.png",Vector3(-41.74,1.63,5.65),Vector3(-41.94,1.43,9.8),false)
+	await _take(prefix+"-hall.png",Vector3(-38.6,1.62,0),Vector3(-27.4,1.52,0),false)
+	await _take(prefix+"-home.png",Vector3(-33.4,1.62,5.55),Vector3(-33.4,1,9),false)
+	await _take(prefix+"-block.png",Vector3(-10,3.6,27.2),Vector3(-12,9.5,0),false)
+	if entry_set:
+		player.place_eye(Vector3(-41.94,1.35,14),Vector3(-41.94,1.4,10))
+		entry_set.toggle(0)
+		await _wait_secs(.8)
+		await _take(prefix+"-open.png",Vector3(-41.94,1.35,14),Vector3(-41.94,1.4,10),false)
+	get_tree().quit()
+
+# Old GLB has a centered opening behind the shelves. Move only the two
+# jambs and skirting ends. Rebuilt exports already have the correct gap.
+func _align_room77() -> void:
+	var room := houses.find_child("Кв_6_S_00",true,false) as MeshInstance3D
+	if not room:
+		return
+	var original := room.mesh
+	var patched := ArrayMesh.new()
+	var moved := 0
+	for i in original.get_surface_count():
+		var arrays := original.surface_get_arrays(i)
+		var verts: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+		for j in verts.size():
+			var v := verts[j]
+			if v.z < 4.92 or v.z > 5.09:
+				continue
+			var dist := absf(v.x+29.3545)
+			if absf(dist-.45)<.012 or absf(dist-.51)<.012:
+				v.x += 1.2635
+				verts[j] = v
+				moved += 1
+		arrays[Mesh.ARRAY_VERTEX] = verts
+		patched.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arrays)
+		patched.surface_set_material(i,original.surface_get_material(i))
+	if moved:
+		room.mesh = patched
+	print("ROOM77 jamb vertices ",moved)
+
+
+func _inspect77() -> void:
+	if "--door-photo" in OS.get_cmdline_user_args():
+		player.set_physics_process(false)
+		await _wait_frames(50)
+		if not "--dusk" in OS.get_cmdline_user_args():
+			await _take("../room77/exit.png",Vector3(-29.7,18.12,7.2),Vector3(-28.1,17.85,4.95),false)
+			get_tree().quit()
+			return
+		var base := "../dusk/after-"
+		await _take(base+"yard.png",Vector3(-25.62,1.38,17.45),Vector3(-20,3.15,10),false)
+		await _take(base+"hall.png",Vector3(-42.2,1.62,7.52),Vector3(-40.7,1.36,2.45),false)
+		await _take(base+"door.png",Vector3(-29.7,18.12,7.2),Vector3(-28.1,17.85,4.95),false)
+		await _take(base+"post.png",Vector3(-42.05,1.52,4.18),Vector3(-39.54,1.35,3.65),false)
+		get_tree().quit()
+		return
+	await _wait_secs(.35)
+	for point in [Vector2(-29.96,6.48),Vector2(-28.09,6.48),Vector2(-28.09,4.52),Vector2(-37.78,4.52),Vector2(-37.78,.2)]:
+		for tick in 240:
+			var p: Vector3 = player.global_position
+			var diff: Vector2 = point-Vector2(p.x,p.z)
+			if diff.length() < .055:
+				break
+			player.look_at_world(Vector3(point.x,p.y+.72,point.y))
+			player.fake_move = Vector2(0,-minf(1.0,diff.length()*2))
+			await get_tree().physics_frame
+		player.fake_move = Vector2.ZERO
+		await _wait_secs(.18)
+		print("WALK ",point," reached ",player.global_position," grounded=",player.is_on_floor()," flight=",player.noclip)
+		for j in player.get_slide_collision_count():
+			print(player.get_slide_collision(j).get_collider().get_parent().name)
+	var event := InputEventKey.new()
+	event.keycode = KEY_F3
+	event.pressed = true
+	_unhandled_input(event)
+	player.look_at_world(player.global_position+Vector3(0,.72,-5))
+	player.fake_move = Vector2(0,-1)
+	await _wait_secs(1.1)
+	player.fake_move = Vector2.ZERO
+	print("FLY ",player.noclip," ",player.global_position," saved=",player.save_position())
+	_unhandled_input(event)
+	await _wait_secs(.3)
+	print("LAND ",player.noclip," ",player.global_position," grounded=",player.is_on_floor())
+	player.toggle_flight()
+	player.global_position.y = 60
+	player.toggle_flight()
+	print("RECOVERY ",player.global_position)
+	get_tree().quit()
+
+func _district_views() -> void:
+	player.set_physics_process(false)
+	var path := "../district/after"
+	await _wait_frames(60)
+	await _take(path+"-yard.png", Vector3(-14,1.22,23),Vector3(-23,4.85,10),false)
+	var start := Time.get_ticks_msec()
+	await _wait_frames(160)
+	print("YARD FPS ",160000.0/(Time.get_ticks_msec()-start))
+	await _take(path+"-street.png",Vector3(-25.62,1.38,17.45),Vector3(-20,3.15,10),false)
+	await _take(path+"-door.png",Vector3(-39.65,1.23,16.3),Vector3(-41.94,2.1,10),false)
+	await _take(path+"-landing.png",Vector3(-42.2,1.62,7.52),Vector3(-40.7,1.36,2.45),false)
+	await _take(path+"-stairs.png",Vector3(-38.25,1.62,.1),Vector3(-43.8,1.28,.32),false)
+	await _take(path+"-shaft.png",Vector3(-43.0,1.62,3.21),Vector3(-40.5,1.26,3.65),false)
+	_lift_force(0,1,true)
+	await _take(path+"-car.png",Vector3(-42,1.58,3.6),Vector3(-39.3,1.18,3.65),false)
+	get_tree().quit()
+
+func _check_shafts() -> void:
+	var passed := 0
+	for k in 5:
+		var x := float(LIFT_WALLS[k])
+		for floor_no in range(1,8):
+			var y := 3.3*(floor_no-1)
+			_lift_force(k,floor_no,false)
+			player.place_eye(Vector3(x+.68,y+1.62,LIFT_ZC+1.12),Vector3(x+.68,y+1.34,LIFT_ZC))
+			await _wait_secs(.1)
+			var call := str(_find_target().get("kind",""))
+			player.place_eye(_lift_front_eye(k,floor_no),_lift_look_target(k,floor_no))
+			player.fake_move = Vector2(0,-1)
+			await _wait_secs(.47)
+			var blocked: bool = player.global_position.z > LIFT_ZC+.23
+			_lift_force(k,floor_no,true)
+			await _wait_secs(.49)
+			player.fake_move = Vector2.ZERO
+			await _wait_secs(.25)
+			var inside: bool = player.global_position.z < LIFT_ZC-.52 and player.is_on_floor()
+			player.look_at_world(Vector3(x+.48,y+1.3,LIFT_ZC-1.48))
+			var panel := str(_find_target().get("kind",""))
+			player.look_at_world(_lift_front_eye(k,floor_no))
+			player.fake_move = Vector2(0,-1)
+			await _wait_secs(.93)
+			player.fake_move = Vector2.ZERO
+			await _wait_secs(.25)
+			var outside: bool = player.global_position.z>LIFT_ZC+.4 and player.is_on_floor()
+			if call=="lift_call" and panel=="lift_panel" and blocked and inside and outside:
+				passed+=1
+			else:
+				print("FAIL ",k,"/",floor_no," call=",call," block=",blocked," in=",inside," panel=",panel," out=",outside," pos=",player.global_position)
+	print("STOPS ",passed,"/35")
+	for node in find_children("*","",true,false):
+		if node is AudioStreamPlayer or node is AudioStreamPlayer3D:
+			node.stop()
+	var end := Time.get_ticks_msec()+650
+	while Time.get_ticks_msec()<end:
+		await get_tree().process_frame
+	get_tree().quit(0 if passed==35 else 1)
+
+func _core_ascent(k: int) -> void:
+	var cx := float(ENTR_XS[k])
+	player.place_eye(Vector3(cx-1.68,1.62,-4.04),Vector3(cx-1.68,1.62,-7))
+	await _wait_secs(.24)
+	for dest in [Vector3(cx-1.68,3.27,-8.07),Vector3(cx+1.68,3.27,-8.07),Vector3(cx+1.68,4.92,-4.04)]:
+		player.look_at_world(dest)
+		player.fake_move = Vector2(0,-1)
+		await _wait_secs(1.3 if dest.y>4 or dest.x<cx else 1.08)
+		player.fake_move = Vector2.ZERO
+		await _wait_secs(.26)
+	print("TEST stairs ",k+1," ",player.global_position," grounded=",player.is_on_floor())
+
+func _check_stairs() -> void:
+	var passed := 0
+	for k in 5:
+		var bx := float(CORE_X0S[k])
+		for f in 6:
+			for direction in [1,-1]:
+				var z: float = -1.68*direction
+				var floor_y := 3.3*(f if direction==1 else f+1)
+				player.place_eye(Vector3(bx+2.55+z,floor_y+1.62,-4.04),Vector3(bx+2.55+z,floor_y+1.62,-7))
+				await _wait_secs(.18)
+				for dest in [Vector2(2.55+z,-8.05),Vector2(2.55-z,-8.05),Vector2(2.55-z,-4.04)]:
+					for tick in 135:
+						var p: Vector3 = player.global_position
+						var gap: Vector2 = dest-Vector2(p.x-bx,p.z)
+						if gap.length()<.07:
+							break
+						player.look_at_world(Vector3(dest.x+bx,p.y+.72,dest.y))
+						player.fake_move = Vector2(0,-clampf(gap.length()*1.27,.23,1.0))
+						await get_tree().physics_frame
+					player.fake_move = Vector2.ZERO
+					await _wait_secs(.13)
+				var end_p: Vector3 = player.global_position
+				if absf(end_p.y-floor_y-3.3*direction-.9)<.1 and end_p.z> -4.42 and player.is_on_floor():
+					passed += 1
+				else:
+					print("STAIR FAIL ",k," ",f," ",direction," ",end_p)
+	print("STAIRS ",passed,"/60")
+	for node in find_children("*","",true,false):
+		if node is AudioStreamPlayer or node is AudioStreamPlayer3D:
+			node.stop()
+	var deadline := Time.get_ticks_msec()+650
+	while Time.get_ticks_msec()<deadline:
+		await get_tree().process_frame
+	get_tree().quit(0 if passed==60 else 1)
+
+func _core_shots() -> void:
+	player.set_physics_process(false)
+	var path := "../dusk/bench-" if "--dusk" in OS.get_cmdline_user_args() else "../core/after-"
+	await _wait_frames(55)
+	await _take(path+"hall.png",Vector3(-42.2,1.62,7.52),Vector3(-40.7,1.36,2.45),false)
+	await _take(path+"axis.png",Vector3(-41.94,1.6,-.42),Vector3(-41.94,1.76,-5.1),false)
+	var t := Time.get_ticks_msec()
+	await _wait_frames(150)
+	print("CORE FPS ",150000.0/(Time.get_ticks_msec()-t))
+	await _take(path+"side.png",Vector3(-40.05,4.92,-1.99),Vector3(-42.3,4.77,-5.55),false)
+	await _take(path+"return.png",Vector3(-42.85,3.27,-8.57),Vector3(-40.7,3.82,-5.67),false)
+	_lift_force(0,1,true)
+	await _take(path+"cab.png",Vector3(-41.72,1.63,-3.21),Vector3(-41.94,1.16,-5.82),false)
+	await _take(path+"floor.png",Vector3(-41.94,18.12,-3.24),Vector3(-40.2,17.54,.8),false)
+	get_tree().quit()

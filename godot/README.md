@@ -23,9 +23,10 @@
 
 ## Что внутри
 
-- `scripts/main.gd` — мир из `assets/house/dom_stalinka.glb`, коллизии, пандусы лестниц, HD-графика (ACES, bloom, SSAO,
-  объёмный туман, DOF), свет, интерактив квартир (`scripts/apartment_lights.json`), 5 лифтов, двери квартир, NPC района,
-  записки, HUD, автотест (`--autotest`), бенчмарк (`--bench`), тур скриншотов (`--screenshot`).
+- `scripts/main.gd` — мир из `assets/house/dom_stalinka.glb`, коллизии, пандусы лестниц, HD-графика (ACES, мягкий bloom,
+  SSAO, объёмный туман, DOF, normal-map на 39 материалах), тёплый свет квартир и плафоны-полусферы, интерактив квартир
+  (`scripts/apartment_lights.json`), светлые двери квартир с филёнками, 5 лифтов, NPC района, записки, HUD, автотест
+  (`--autotest`), бенчмарк (`--bench`), тур скриншотов (`--screenshot`).
 - `scripts/player.gd` — контроллер от первого лица (WASD/мышь/Shift, фонарик с тенями, шаг на ступеньку).
 - `scripts/postfx.gdshader` — лёгкий кинофильтр (виньетка, хроматическая аберрация, зерно, цветокоррекция).
 - `assets/textures/` — `notes/note_01..10.png`, `notes/mail_01..06.png`, `door_spill.png`, `npc_*.png` (8 спрайтов и 8 портретов).

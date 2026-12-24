@@ -142,6 +142,38 @@ func _try_step_up(delta: float) -> void:
 			global_position.y += rise
 		return
 
+var noclip := false
+var flight_origin := Vector3.ZERO
+
+func toggle_flight() -> void:
+	velocity = Vector3.ZERO
+	if not noclip:
+		flight_origin = global_position
+		noclip = true
+		camera.position = Vector3.UP * EYE_LOCAL_Y
+		game._show_toast("Полёт · WASD · Пробел / Ctrl · Shift быстрее · F3 выход")
+		return
+	var hit := KinematicCollision3D.new()
+	var landing := global_transform.translated(Vector3.UP*.055)
+	var safe := test_move(landing, Vector3.DOWN*2.6, hit, .002, true)
+	if safe and hit.get_normal().y > .78:
+		landing.origin += hit.get_travel() + Vector3.UP*.012
+		var query := PhysicsShapeQueryParameters3D.new()
+		query.shape = (get_child(0) as CollisionShape3D).shape
+		query.transform = landing
+		query.exclude = [get_rid()]
+		safe = get_world_3d().direct_space_state.intersect_shape(query,1).is_empty()
+	else:
+		safe = false
+	global_position = landing.origin if safe else flight_origin
+	noclip = false
+	game._show_toast("Ходьба" if safe else "Нет места для посадки · возврат к началу полёта")
+
+func save_position() -> Array:
+	var p := flight_origin if noclip else global_position
+	return [p.x,p.y,p.z]
+
+
 func _physics_process(delta: float) -> void:
 	if _ui_blocked():
 		velocity = Vector3.ZERO
@@ -157,6 +189,12 @@ func _physics_process(delta: float) -> void:
 		iv.x += 1.0
 	if iv.length() > 1.0:
 		iv = iv.normalized()
+	if noclip:
+		var vertical := float(Input.is_key_pressed(KEY_SPACE))-float(Input.is_key_pressed(KEY_CTRL))
+		var motion := camera.global_basis * Vector3(iv.x,0,iv.y) + Vector3.UP*vertical
+		var rate := 12.0 if Input.is_key_pressed(KEY_SHIFT) else (1.0 if Input.is_key_pressed(KEY_ALT) else 4.0)
+		global_position += motion.limit_length(1.0)*rate*delta
+		return
 	var speed := RUN_SPEED if Input.is_key_pressed(KEY_SHIFT) else WALK_SPEED
 	var dir := transform.basis * Vector3(iv.x, 0.0, iv.y)
 	dir.y = 0.0
